@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "MATHVERSE — Mathematics Practice",
+  "short_name": "MATHVERSE",
+  "description": "An aesthetic mathematics practice game for Classes 1–12.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e8defc",
+  "theme_color": "#c9b8ff",
+  "icons": [
+    {
+      "src": "./mathverse-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

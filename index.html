@@ -1,5 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MATHVERSE</title>
+<meta name="description" content="MATHVERSE — an aesthetic mathematics practice game for Classes 1–12. Practise topics, take challenges and track your progress.">
+<meta name="theme-color" content="#c9b8ff">
+<meta name="application-name" content="MATHVERSE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MATHVERSE">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./mathverse-icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* Layout: fixed canvas background, glass cards in a responsive grid, one view visible at a time */
@@ -108,6 +115,39 @@ textarea.inp{font-size:.8rem;height:110px;text-align:left;font-family:monospace}
 @keyframes spin{50%{transform:rotate(180deg) scale(1.25)}}
 body.noanim *{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}}
+
+/* MATHVERSE polish: mobile safe areas, accessible focus, and refined motion */
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{min-height:100svh}
+button,input,select,textarea{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--purple);outline-offset:3px}
+::selection{background:rgba(143,108,255,.25);color:var(--ink)}
+.glass,.tile,.opt,.btn,.pill{transition-property:transform,box-shadow,background,border-color,opacity;transition-duration:.22s}
+.glass{box-shadow:var(--glow),inset 0 1px 0 rgba(255,255,255,.22)}
+.tile:focus-visible,.opt:focus-visible{transform:translateY(-2px);box-shadow:0 0 0 3px rgba(125,92,240,.22),var(--glow)}
+.note{line-height:1.5}
+.qcard{overflow:hidden}
+.qcard::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.16) 48%,transparent 72%);transform:translateX(-120%);animation:cardshine 8s ease-in-out infinite}
+@keyframes cardshine{0%,65%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.nav{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.toast{max-width:min(92vw,520px);text-align:center}
+@media(max-width:600px){
+ #app{padding:8px 10px calc(104px + env(safe-area-inset-bottom))}
+ .top{top:4px;padding:8px 10px;gap:7px}
+ .logo{font-size:1.12rem}
+ .chip{font-size:.76rem;padding:5px 8px}
+ .hero{padding:14px;gap:12px}
+ .pad{padding:14px}
+ .qcard{padding:24px 14px}
+ .nav{bottom:max(6px,env(safe-area-inset-bottom));width:calc(100% - 12px)}
+ .nav button{font-size:.64rem}
+}
+@media(hover:none){.tile:hover,.btn:hover,.opt:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .qcard::after{animation:none}
+}
 </style></head><body><canvas id="bg"></canvas><canvas id="fx"></canvas><div class="splash" id="splash"><div style="text-align:center"><div class="sym">π</div><h2>MATHVERSE</h2></div></div><div id="app"></div><script>
 // ===== MATHVERSE question engine (part 1: helpers, basic, arithmetic) =====
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -600,4 +640,13 @@ function welcome(){modal(`<span class="big">✨</span><h2>Welcome to MATHVERSE</
 size();loop();paint();
 setTimeout(()=>{const sp=$('#splash');if(sp){sp.style.opacity=0;setTimeout(()=>sp.remove(),600)}if(!S.flags.welcomed)welcome()},700);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.set.music)music()});
+
+// Progressive Web App support: installable shell and offline return visits.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // The game remains fully usable if service-worker registration is unavailable.
+    });
+  });
+}
 </script></body></html>
