@@ -14,6 +14,7 @@ const io = new Server(httpServer, {
 });
 
 const rooms = new Map();
+const matchmakingQueue = [];
 const codeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const makeCode = () => Array.from({length:6}, () => codeChars[randomInt(codeChars.length)]).join("");
 const cleanName = (v) => String(v || "Player").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 16) || "Player";
@@ -23,7 +24,43 @@ const publicRoom = (room) => ({
   status: room.status,
   questionIndex: room.questionIndex
 });
+function removeFromQueue(socket) {
+  socket.data.matchmaking = false;
+  const i = matchmakingQueue.indexOf(socket.id);
+  if (i !== -1) matchmakingQueue.splice(i, 1);
+}
+function pairWaitingPlayers() {
+  while (matchmakingQueue.length >= 2) {
+    const firstId = matchmakingQueue.shift();
+    const secondId = matchmakingQueue.shift();
+    const first = io.sockets.sockets.get(firstId);
+    const second = io.sockets.sockets.get(secondId);
+    if (!first?.connected || !first.data.matchmaking) {
+      if (second?.connected && second.data.matchmaking) matchmakingQueue.unshift(secondId);
+      continue;
+    }
+    if (!second?.connected || !second.data.matchmaking) {
+      matchmakingQueue.unshift(firstId);
+      continue;
+    }
+    first.data.matchmaking = false;
+    second.data.matchmaking = false;
+    let code = makeCode();
+    while (rooms.has(code)) code = makeCode();
+    const room = { code, hostId:first.id, players:new Map(), status:"waiting", questions:[], questionIndex:0, answers:new Map(), scores:new Map() };
+    for (const player of [first, second]) {
+      room.players.set(player.id, { id:player.id, name:cleanName(player.data.playerName), avatar:String(player.data.playerAvatar || "🦊").slice(0,8) });
+      room.scores.set(player.id, 0);
+      player.join(code);
+      player.data.roomCode = code;
+    }
+    rooms.set(code, room);
+    first.emit("match:found", { room:publicRoom(room), isHost:true });
+    second.emit("match:found", { room:publicRoom(room), isHost:false });
+  }
+}
 function leave(socket) {
+  removeFromQueue(socket);
   const code = socket.data.roomCode;
   if (!code) return;
   const room = rooms.get(code);
@@ -39,6 +76,20 @@ function leave(socket) {
 }
 io.on("connection", socket => {
   socket.emit("server:ready", { ok:true });
+  socket.on("queue:join", ({name, avatar} = {}, ack = () => {}) => {
+    if (socket.data.roomCode) leave(socket);
+    if (socket.data.matchmaking) return ack({ok:true, waiting:true});
+    socket.data.playerName = cleanName(name);
+    socket.data.playerAvatar = String(avatar || "🦊").slice(0,8);
+    socket.data.matchmaking = true;
+    matchmakingQueue.push(socket.id);
+    ack({ok:true, waiting:true});
+    pairWaitingPlayers();
+  });
+  socket.on("queue:leave", (_data, ack = () => {}) => {
+    removeFromQueue(socket);
+    ack({ok:true});
+  });
   socket.on("room:create", ({name, avatar} = {}, ack = () => {}) => {
     leave(socket);
     let code = makeCode();
