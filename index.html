@@ -433,8 +433,10 @@ let cgLeaderboardStatus='not-configured';
 async function cgEncryptScore(score,key){
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const raw=Uint8Array.from(atob(key),c=>c.charCodeAt(0));
- const cryptoKey=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt']);
- const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},cryptoKey,new TextEncoder().encode(String(score)));
+ if(raw.length!==32)throw new Error('CrazyGames leaderboard key must decode to 32 bytes.');
+ const cryptoKey=await crypto.subtle.importKey('raw',raw,{name:'AES-CTR'},false,['encrypt']);
+ const counter=new Uint8Array(16);counter.set(iv);counter[15]=1;
+ const encrypted=await crypto.subtle.encrypt({name:'AES-CTR',counter,length:32},cryptoKey,new TextEncoder().encode(String(score)));
  const bytes=new Uint8Array(iv.length+encrypted.byteLength);bytes.set(iv);bytes.set(new Uint8Array(encrypted),iv.length);
  return btoa(String.fromCharCode(...bytes));
 }
@@ -456,7 +458,7 @@ async function submitCrazyLeaderboardScore(value){
 
 const cgReady=(async()=>{try{
  if(!window.CrazyGames||!window.CrazyGames.SDK)return null;
- try{window.CrazyGames.SDK.game.loadingStart?.()}catch(e){} await window.CrazyGames.SDK.init();CG=window.CrazyGames.SDK;try{CG.game.loadingStop?.()}catch(e){}
+ await window.CrazyGames.SDK.init();CG=window.CrazyGames.SDK;try{CG.game.loadingStart?.()}catch(e){}
  try{CG.game.addSettingsChangeListener?.(settings=>{cgMuted=!!settings?.muteAudio;if(cgMuted)clearInterval(musicT);else if(S?.set?.music)music()})}catch(e){}
  try{
   const cloud=CG.data.getItem('mathverse1');
@@ -767,7 +769,7 @@ function vOnline(el){
 
 // ---- welcome + init
 function welcome(){modal(`<span class="big">✨</span><h2>Welcome to MATHVERSE</h2><p>Pick your avatar, name and class to begin.</p><input class="inp" id="wn" maxlength="16" value="${esc(S.name)}" aria-label="Your name"><div class="row" style="justify-content:center;margin:12px 0" id="wa">${['🦊','🐼'].map(a=>`<button class="pill ${S.avatar===a?'on':''}" data-a="${a}" style="font-size:1.6rem">${a}</button>`).join('')}</div><select class="inp" id="wc" style="font-size:1rem" aria-label="Class">${['1-5','6','7','8','9','10','11','12'].map(x=>`<option ${S.cls===x?'selected':''}>${x}</option>`).join('')}</select><br><br><button class="btn" id="wg">Let's go</button>`,m=>{m.dataset.lock=1;m.querySelectorAll('#wa .pill').forEach(b=>b.onclick=()=>{S.avatar=b.dataset.a;m.querySelectorAll('#wa .pill').forEach(x=>x.classList.toggle('on',x===b))});m.querySelector('#wg').onclick=()=>{S.name=m.querySelector('#wn').value.trim()||'Math Explorer';S.cls=m.querySelector('#wc').value;S.flags.welcomed=1;save();m.close();paint()}})}
-size();loop();paint();cgReady.then(()=>{if(CG)setTimeout(cgBootMultiplayer,0)});
+size();loop();paint();cgReady.then(()=>{if(CG){try{CG.game.loadingStop?.()}catch(e){}setTimeout(cgBootMultiplayer,0)}});
 setTimeout(()=>{const sp=$('#splash');if(sp){sp.style.opacity=0;setTimeout(()=>sp.remove(),600)}if(!S.flags.welcomed)welcome()},700);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.set.music)music()});
 
