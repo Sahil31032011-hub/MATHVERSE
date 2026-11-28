@@ -482,7 +482,7 @@ let S=(()=>{try{const j=localStorage.getItem('mathverse1');if(j){const o=JSON.pa
 let saveOK=true;function cgDataGet(key){try{return CG&&cgSyncReady?CG.data.getItem(key):localStorage.getItem(key)}catch(e){return localStorage.getItem(key)}}
 function cgDataSet(key,value){try{if(CG&&cgSyncReady)CG.data.setItem(key,String(value));else localStorage.setItem(key,String(value));return true}catch(e){console.warn('Cloud data save failed:',e);return false}}
 function cgDataRemove(key){try{if(CG&&cgSyncReady)CG.data.removeItem(key);else localStorage.removeItem(key)}catch(e){console.warn('Data remove failed:',e)}}
-function cgDataClear(){try{if(CG&&cgSyncReady)CG.data.clear();localStorage.removeItem('mathverse1')}catch(e){console.warn('Data clear failed:',e)}}
+function cgDataClear(){try{cgDataRemove('mathverse1');if(CG&&cgSyncReady)CG.data.clear();localStorage.removeItem('mathverse1')}catch(e){console.warn('Data clear failed:',e)}}
 function save(){try{const data=JSON.stringify(S);cgDataSet('mathverse1',data)}catch(e){saveOK=false;console.warn('MATHVERSE save failed:',e)}}
 const LANG={en:{home:'Home',topics:'Topics',play:'Play',ranks:'Ranks',me:'Me',hi:'Hello',cont:'Continue Learning'},hi:{home:'होम',topics:'विषय',play:'खेलें',ranks:'रैंक',me:'मैं',hi:'नमस्ते',cont:'सीखना जारी रखें'}};
 const tr=k=>(LANG[S.set.lang]||LANG.en)[k]||LANG.en[k]||k;
@@ -777,7 +777,7 @@ function vOnline(el){
 
 // ---- welcome + init
 function welcome(){modal(`<span class="big">✨</span><h2>Welcome to MATHVERSE</h2><p>Pick your avatar, name and class to begin.</p><input class="inp" id="wn" maxlength="16" value="${esc(S.name)}" aria-label="Your name"><div class="row" style="justify-content:center;margin:12px 0" id="wa">${['🦊','🐼'].map(a=>`<button class="pill ${S.avatar===a?'on':''}" data-a="${a}" style="font-size:1.6rem">${a}</button>`).join('')}</div><select class="inp" id="wc" style="font-size:1rem" aria-label="Class">${['1-5','6','7','8','9','10','11','12'].map(x=>`<option ${S.cls===x?'selected':''}>${x}</option>`).join('')}</select><br><br><button class="btn" id="wg">Let's go</button>`,m=>{m.dataset.lock=1;m.querySelectorAll('#wa .pill').forEach(b=>b.onclick=()=>{S.avatar=b.dataset.a;m.querySelectorAll('#wa .pill').forEach(x=>x.classList.toggle('on',x===b))});m.querySelector('#wg').onclick=()=>{S.name=m.querySelector('#wn').value.trim()||'Math Explorer';S.cls=m.querySelector('#wc').value;S.flags.welcomed=1;save();m.close();paint()}})}
-size();loop();paint();cgReady.then(()=>{if(CG){try{CG.game.loadingStop?.()}catch(e){}setTimeout(cgBootMultiplayer,0)}});
+size();loop();paint();cgReady.then(()=>{if(CG){try{CG.game.loadingStop?.()}catch(e){}cgReportProgress();setTimeout(cgBootMultiplayer,0)}});
 setTimeout(()=>{const sp=$('#splash');if(sp){sp.style.opacity=0;setTimeout(()=>sp.remove(),600)}if(!S.flags.welcomed)welcome()},700);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.set.music)music()});
 
