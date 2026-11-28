@@ -426,7 +426,7 @@ function makeMatch(){const p=SH(MATCH).slice(0,4);return {type:'match',q:'Match 
 // ===== MATHVERSE app part 1: state, audio, fx, helpers =====
 const $=s=>document.querySelector(s);
 // CrazyGames SDK v3: disabled safely on ordinary hosting such as GitHub Pages.
-let CG=null,cgMuted=false,cgSyncReady=false,cgCurrentUser=null,cgAuthListener=null;
+let CG=null,cgMuted=false,cgPlatformMuted=false,cgAdPlaying=false,cgAdPending=false,cgSyncReady=false,cgCurrentUser=null,cgAuthListener=null,cgBannerView='',cgRewardCooldownUntil=0,cgLastVideoAdAt=0;
 /* Configure after CrazyGames invites MATHVERSE and provides its leaderboard encryption key. */
 const CG_LEADERBOARD_ENCRYPTION_KEY='';
 let cgLeaderboardStatus='not-configured';
@@ -460,10 +460,19 @@ function cgPaintUser(){const el=document.getElementById('cgProfile');if(!el)retu
 async function cgSignIn(){try{await cgReady;if(!CG?.user?.isUserAccountAvailable){toast('Sign-in is available in the CrazyGames version.');return}cgCurrentUser=await CG.user.showAuthPrompt();if(!cgCurrentUser)cgCurrentUser=await CG.user.getUser();cgPaintUser();toast(cgCurrentUser?'CrazyGames sign-in complete.':'Sign-in was cancelled.')}catch(e){toast('Sign-in was cancelled or unavailable.');console.warn('CrazyGames auth prompt:',e)}}
 async function cgGetUserToken(){try{await cgReady;if(!CG?.user?.isUserAccountAvailable)return null;return await CG.user.getUserToken({signingKeyType:'IN_GAME_AUTH'})}catch(e){console.warn('CrazyGames user token unavailable:',e);return null}}
 function cgReportProgress(){try{if(!CG?.game?.reportGameCompletedPercentage)return;const ids=Object.keys(T),done=ids.filter(id=>tp(id).done?.[6]).length;const pct=ids.length?Math.floor(done/ids.length*100):0;CG.game.reportGameCompletedPercentage(pct)}catch(e){console.warn('CrazyGames completion report failed:',e)}}
+function cgShowAdBlock(message){let el=document.getElementById('cg-ad-block');if(!el){el=document.createElement('div');el.id='cg-ad-block';el.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:rgba(24,18,48,.78);color:#fff;font:800 16px system-ui;text-align:center;padding:24px';document.body.appendChild(el)}el.textContent=message||'Preparing advertisement…'}
+function cgHideAdBlock(){document.getElementById('cg-ad-block')?.remove()}
+function cgFinishAd(){cgAdPlaying=false;cgMuted=cgPlatformMuted;if(cgMuted)clearInterval(musicT);else if(S?.set?.music)music();cgAdPending=false;cgHideAdBlock()}
+function cgAdCallbacks(kind,onReward){return{adStarted:()=>{cgAdPlaying=true;cgMuted=true;cgLastVideoAdAt=Date.now();clearInterval(musicT)},adFinished:()=>{cgFinishAd();if(onReward)onReward()},adError:(error,errorData)=>{cgFinishAd();console.warn('CrazyGames '+kind+' ad unavailable:',error,errorData);if(kind==='rewarded')toast('No ad is available right now. No reward was added.');if(view==='home')paint()}}}
+function cgRequestMidgameAd(){if(!CG?.ad?.requestAd||cgAdPending)return;cgAdPending=true;cgShowAdBlock('Preparing advertisement…');try{CG.ad.requestAd('midgame',cgAdCallbacks('midgame'))}catch(e){cgFinishAd();console.warn('CrazyGames midgame ad request failed:',e)}}
+function cgCanReward(){return!!(CG?.ad?.requestAd)&&!cgAdPending&&Date.now()>=cgRewardCooldownUntil}
+function cgRequestRewardedBonus(){if(!cgCanReward()){toast('Rewarded ads are not available right now.');return}cgRewardCooldownUntil=Date.now()+5*60*1000;cgAdPending=true;cgShowAdBlock('Preparing optional reward ad…');if(view==='home')paint();try{CG.ad.requestAd('rewarded',cgAdCallbacks('rewarded',()=>{S.coins+=20;if(sess?.done&&view==='result')sess.coins+=20;save();toast('Reward added: +20 coins.');paint()}))}catch(e){cgFinishAd();console.warn('CrazyGames rewarded ad request failed:',e);toast('The reward ad could not be started.');if(view==='home')paint()}}
+function cgUpdateBanners(){if(!CG?.banner)return;const el=document.getElementById('cg-home-banner');if(view==='home'&&el){if(cgBannerView==='home')return;cgBannerView='home';el.style.display='block';Promise.resolve(CG.banner.requestResponsiveBanner?.('cg-home-banner')).catch(e=>{console.warn('CrazyGames banner unavailable:',e);el.style.display='none';cgBannerView=''})}else if(cgBannerView){try{CG.banner.clearAllBanners?.()}catch(e){}cgBannerView=''}}
+
 const cgReady=(async()=>{try{
  if(!window.CrazyGames||!window.CrazyGames.SDK)return null;
  await window.CrazyGames.SDK.init();CG=window.CrazyGames.SDK;try{CG.game.loadingStart?.()}catch(e){} try{cgCurrentUser=await CG.user.getUser();cgAuthListener=user=>{cgCurrentUser=user||null;cgPaintUser()};CG.user.addAuthListener?.(cgAuthListener)}catch(e){console.warn('CrazyGames user profile unavailable:',e)}
- try{CG.game.addSettingsChangeListener?.(settings=>{cgMuted=!!settings?.muteAudio;if(cgMuted)clearInterval(musicT);else if(S?.set?.music)music()})}catch(e){}
+ try{CG.game.addSettingsChangeListener?.(settings=>{cgPlatformMuted=!!settings?.muteAudio;cgMuted=cgPlatformMuted||cgAdPlaying;if(cgMuted)clearInterval(musicT);else if(S?.set?.music)music()})}catch(e){}
  try{
   const cloud=CG.data.getItem('mathverse1');
   if(cloud){const remote=JSON.parse(cloud),d=defaults();S=Object.assign(d,remote,{set:Object.assign(d.set,remote.set||{})});}
@@ -539,13 +548,13 @@ function go(v,p={}){view=v;vp=p;paint();scrollTo({top:0});if(S.set.sound)sfx('cl
 function paint(){const quiz=view==='quiz';calm=quiz;const c=S.set;document.documentElement.dataset.theme=c.dark?'dark':'light';document.documentElement.dataset.skin=S.skin||'';document.body.classList.toggle('noanim',c.anim==='off'||c.reduce);
  const need=xpNeed(S.lvl);
  $('#app').innerHTML=`<div class="glass top"><div class="brand-lockup"><span class="logo" onclick="go('home')">MATHVERSE</span><span class="creator-credit"><span class="creator-star">✦</span> BUILT BY <span class="creator-name">SAHIL</span> <span class="creator-star">✦</span></span></div><span class="sp"></span><span class="chip">🔥 ${S.streak}</span><span class="chip">🪙 ${S.coins}</span><span class="chip">Lv ${S.lvl}</span></div><main class="view" id="v"></main>`+(quiz?'':`<nav class="glass nav">${NAVS.map(([k,e,l])=>`<button class="${view===k||(k==='me'&&['stats','ach','shop','settings'].includes(view))?'on':''}" onclick="go('${k}')"><span>${e}</span>${tr(l)}</button>`).join('')}</nav>`);
- const f={home:vHome,topics:vTopics,topic:vTopic,play:vPlay,setup:vSetup,quiz:vQuiz,result:vResult,ranks:vRanks,me:vMe,stats:vStats,ach:vAch,shop:vShop,settings:vSettings,battle:vBattleSetup,online:vOnline}[view];f($('#v'))}
+ const f={home:vHome,topics:vTopics,topic:vTopic,play:vPlay,setup:vSetup,quiz:vQuiz,result:vResult,ranks:vRanks,me:vMe,stats:vStats,ach:vAch,shop:vShop,settings:vSettings,battle:vBattleSetup,online:vOnline}[view];f($('#v'));cgUpdateBanners()}
 function vHome(el){const need=xpNeed(S.lvl),last=Object.keys(S.tp).sort((a,b)=>tp(b).att-tp(a).att)[0]||'add';const lt=T[T[last]&&topicsFor(S.cls).includes(last)?last:'add'];
  const d=today(),dd=S.daily===d;
  const tiles=[['📚',tr('cont'),`${lt.n}`,GR.B,`go('topic',{id:'${lt.id}'})`],['🧮','Mathematics Topics','93 topics, 6 levels',GR.C,`go('topics')`],['🌸','Practice Mode','Unlimited, no timer',GR.A,`go('setup',{mode:'practice'})`],['⚔️','Challenge Mode','Survival: limited mistakes',GR.F,`go('setup',{mode:'survival'})`],['⏱️','Timed Quiz','Time Attack',GR.E,`go('setup',{mode:'time'})`],['🤝','Multiplayer','1v1 Battle',GR.D,`go('battle')`],['🧠','Brain Training','Mental maths mix',GR.I,`startBrain()`],['🏅','Achievements',`${Object.keys(S.ach).length}/${ACH.length} unlocked`,GR.E,`go('ach')`],['🏆','Leaderboard','Your best runs',GR.H,`go('ranks')`],['📈','Statistics','Progress and charts',GR.G,`go('stats')`],['⚙️','Settings','Sound, theme, motion',GR.A,`go('settings')`]];
  el.innerHTML=`<div class="glass hero">${avHTML()}<div style="flex:1;min-width:200px"><h2>${tr('hi')}, ${esc(S.name)}!</h2><div class="note">Class ${S.cls} · ${S.board}</div><div class="row" style="margin:8px 0 4px"><b>Level ${S.lvl}</b><span class="note"><span id="xpn">0</span> / ${need} XP</span></div><div class="bar"><i id="xpb"></i></div></div></div>
  <div class="glass hero" style="background:linear-gradient(135deg,rgba(255,214,120,.55),rgba(255,160,200,.5))"><span class="big" style="font-size:2.6rem">🌟</span><div style="flex:1;min-width:180px"><h3>Daily Challenge</h3><div class="note">${dd?'Completed today. Come back tomorrow.':'10 fresh questions. +50 coins and a streak day.'}</div></div><button class="btn" ${dd?'disabled':''} onclick="startDaily()">${dd?'Done ✓':'Start'}</button></div>
- <div class="grid w">${tiles.map(t=>`<button class="tile" style="--g:${grad(t[3])}" onclick="${t[4]}"><span class="ic">${t[0]}</span><b>${t[1]}</b><small>${t[2]}</small></button>`).join('')}</div>`;
+ <div class="row" style="justify-content:center;margin:8px 0">${cgCanReward()?'<button class="pill" onclick="cgRequestRewardedBonus()">Watch optional ad · +20 coins</button>':''}</div><div id="cg-home-banner" style="width:100%;max-width:970px;height:250px;margin:12px auto;display:none"></div><div class="grid w">${tiles.map(t=>`<button class="tile" style="--g:${grad(t[3])}" onclick="${t[4]}"><span class="ic">${t[0]}</span><b>${t[1]}</b><small>${t[2]}</small></button>`).join('')}</div>`;
  setTimeout(()=>{animNum($('#xpn'),S.xp);const b=$('#xpb');if(b)b.style.width=(S.xp/need*100)+'%'},50)}
 function clsPicker(){const cl=['1-5','6','7','8','9','10','11','12'];return `<div class="row">${cl.map(c=>`<button class="pill ${S.cls===c?'on':''}" onclick="S.cls='${c}';save();paint()">${c==='1-5'?'Class 1–5':'Class '+c}</button>`).join('')}</div>`}
 function vTopics(el){const g=vp.g||'A';const ids=topicsFor(S.cls).filter(i=>T[i].g===g);
@@ -647,7 +656,7 @@ function finish(why){clearInterval(tmr);const s=sess;if(!s||s.done)return;s.done
  if(s.mode==='time'){const k='time'+s.time;if(s.score>(S.best[k]||0)){S.best[k]=s.score;s.newBest=true}}
  if(s.n>=3&&acc>=.5)S.flags.win=1;if(s.n>=5&&acc===1)S.flags.perfect=1;
  if(s.n>0)S.hist.push({d:today(),ts:Date.now(),mode:s.mode,n:s.n,c:s.cor,score:s.score,cls:S.cls,topic:s.topic||'',name:S.name,av:S.avatar});
- if(S.hist.length>300)S.hist=S.hist.slice(-300);save();if(s.mode!=='battle')submitCrazyLeaderboardScore(s.score);view='result';paint();
+ if(S.hist.length>300)S.hist=S.hist.slice(-300);save();if(s.mode!=='battle')submitCrazyLeaderboardScore(s.score);view='result';paint();if(s.mode!=='battle')cgRequestMidgameAd();
  cgReportProgress();if(s.newBest||s.n>=5&&acc===1){try{CG?.game?.happytime?.()}catch(e){}}if(acc>=.7)confetti(110);sfx('done');
  setTimeout(()=>{if(s.up)levelUpModal();setTimeout(checkAch,s.up?600:50)},700)}
 function vResult(el){const s=sess;if(s.mode==='battle')return vBattleRes(el);const acc=s.n?Math.round(s.cor/s.n*100):0,stars=acc>=90?3:acc>=70?2:acc>=40?1:0,wr=s.log.filter(l=>!l.ok&&!l.skip),avg=s.n?((Date.now()-s.t0)/1000/s.n).toFixed(1):0;
