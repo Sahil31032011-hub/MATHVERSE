@@ -472,7 +472,8 @@ function cgUpdateBanners(){if(!CG?.banner)return;const cfg=view==='home'?{id:'cg
 const cgReady=(async()=>{try{
  if(!window.CrazyGames||!window.CrazyGames.SDK)return null;
  await window.CrazyGames.SDK.init();CG=window.CrazyGames.SDK;try{CG.game.loadingStart?.()}catch(e){} try{cgCurrentUser=await CG.user.getUser();cgAuthListener=user=>{cgCurrentUser=user||null;cgPaintUser()};CG.user.addAuthListener?.(cgAuthListener)}catch(e){console.warn('CrazyGames user profile unavailable:',e)}
- try{CG.game.addSettingsChangeListener?.(settings=>{cgPlatformMuted=!!settings?.muteAudio;cgMuted=cgPlatformMuted||cgAdPlaying;if(cgMuted)clearInterval(musicT);else if(S?.set?.music)music()})}catch(e){}
+ function cgApplyGameSettings(settings){cgPlatformMuted=!!settings?.muteAudio;cgMuted=cgPlatformMuted||cgAdPlaying;if(cgMuted){clearInterval(musicT);musicT=null}else if(S?.set?.music)music()}
+ try{cgApplyGameSettings(CG.game.settings);CG.game.addSettingsChangeListener?.(cgApplyGameSettings)}catch(e){console.warn('CrazyGames game settings unavailable:',e)}
  try{
   const cloud=CG.data.getItem('mathverse1');
   if(cloud){const remote=JSON.parse(cloud),d=defaults();S=Object.assign(d,remote,{set:Object.assign(d.set,remote.set||{})});}
