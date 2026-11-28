@@ -434,9 +434,8 @@ async function cgEncryptScore(score,key){
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const raw=Uint8Array.from(atob(key),c=>c.charCodeAt(0));
  if(raw.length!==32)throw new Error('CrazyGames leaderboard key must decode to 32 bytes.');
- const cryptoKey=await crypto.subtle.importKey('raw',raw,{name:'AES-CTR'},false,['encrypt']);
- const counter=new Uint8Array(16);counter.set(iv);counter[15]=1;
- const encrypted=await crypto.subtle.encrypt({name:'AES-CTR',counter,length:32},cryptoKey,new TextEncoder().encode(String(score)));
+ const cryptoKey=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt']);
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},cryptoKey,new TextEncoder().encode(String(score)));
  const bytes=new Uint8Array(iv.length+encrypted.byteLength);bytes.set(iv);bytes.set(new Uint8Array(encrypted),iv.length);
  return btoa(String.fromCharCode(...bytes));
 }
