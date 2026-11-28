@@ -9,8 +9,9 @@ MATHVERSE is an aesthetic, browser-based mathematics practice game for Classes 1
 - Step-by-step solutions and topic-based practice.
 - Practice, Time Attack, Survival, Mixed, Daily Challenge, Exam and same-device 1v1 Battle modes.
 - XP, coins, achievements, avatars, frames, themes, statistics and local leaderboards.
-- Browser-local progress storage using `localStorage`.
+- Browser-local progress storage on ordinary hosting; CrazyGames SDK v3 Data module integration for guest and account-linked progress in the CrazyGames environment.
 - Pastel glassmorphism interface, animated backgrounds, transitions, sound effects and reduced-motion settings.
+- CrazyGames SDK v3 initialization with safe fallback when the SDK is unavailable; gameplay lifecycle and platform mute settings are respected.
 - Installable Progressive Web App (PWA) shell with offline loading after the first successful visit.
 - Responsive mobile layout and keyboard focus improvements.
 
@@ -34,8 +35,8 @@ The test suite samples generated questions across topics, classes and difficulty
 
 - Progress and the current leaderboard are stored locally in the browser.
 - The existing 1v1 Battle mode is a pass-and-play mode on one device.
-- Online multiplayer, real user accounts, cloud sync, friends and global leaderboards are **not implemented**. They require a deployed backend, database, authentication, room matchmaking and server-side score validation. The UI must not present simulated data as real online players.
+- Multiplayer now includes a playable computer opponent with Easy, Medium and Hard difficulty, plus same-device pass-and-play. Online friend invites and random-player matchmaking are shown as coming soon and are **not connected yet**. Real-time online multiplayer, friend rooms and global leaderboards still require a deployed backend. They require a deployed backend, room matchmaking and server-side score validation. In the CrazyGames environment, platform account identity and cross-device progress are provided by the CrazyGames SDK; the game does not create a separate login system. The UI must not present simulated data as real online players.
 
 ## Deployment
 
-GitHub Pages can host the static game and PWA shell. A separate hosted backend is required before online multiplayer or cross-device accounts can be enabled.
+GitHub Pages can host the static game and PWA shell. The CrazyGames SDK is only active in its supported CrazyGames/local environments; on GitHub Pages the game falls back to browser-local saves. A separate hosted backend is still required for real-time multiplayer and game-wide leaderboards.
