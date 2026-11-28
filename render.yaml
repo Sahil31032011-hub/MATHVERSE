@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: mathverse-online
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_ORIGIN
+        value: https://sahil31032011-hub.github.io
