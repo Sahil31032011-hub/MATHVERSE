@@ -427,6 +427,33 @@ function makeMatch(){const p=SH(MATCH).slice(0,4);return {type:'match',q:'Match 
 const $=s=>document.querySelector(s);
 // CrazyGames SDK v3: disabled safely on ordinary hosting such as GitHub Pages.
 let CG=null,cgMuted=false,cgSyncReady=false;
+/* Configure after CrazyGames invites MATHVERSE and provides its leaderboard encryption key. */
+const CG_LEADERBOARD_ENCRYPTION_KEY='';
+let cgLeaderboardStatus='not-configured';
+async function cgEncryptScore(score,key){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const raw=Uint8Array.from(atob(key),c=>c.charCodeAt(0));
+ const cryptoKey=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt']);
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},cryptoKey,new TextEncoder().encode(String(score)));
+ const bytes=new Uint8Array(iv.length+encrypted.byteLength);bytes.set(iv);bytes.set(new Uint8Array(encrypted),iv.length);
+ return btoa(String.fromCharCode(...bytes));
+}
+async function submitCrazyLeaderboardScore(value){
+ const score=Math.floor(Number(value));
+ if(!Number.isSafeInteger(score)||score<0||score>999999999999999)return false;
+ try{
+  await cgReady;
+  if(!CG?.user?.isUserAccountAvailable){cgLeaderboardStatus='platform-unavailable';return false}
+  const user=await CG.user.getUser();
+  if(!user){cgLeaderboardStatus='login-required';return false}
+  if(!CG.user.submitScore){cgLeaderboardStatus='sdk-unavailable';return false}
+  if(!CG_LEADERBOARD_ENCRYPTION_KEY){cgLeaderboardStatus='not-configured';return false}
+  const encryptedScore=await cgEncryptScore(score,CG_LEADERBOARD_ENCRYPTION_KEY);
+  await CG.user.submitScore({encryptedScore,score});
+  cgLeaderboardStatus='submitted';return true;
+ }catch(error){cgLeaderboardStatus='error';console.warn('CrazyGames leaderboard submission failed:',error);return false}
+}
+
 const cgReady=(async()=>{try{
  if(!window.CrazyGames||!window.CrazyGames.SDK)return null;
  await window.CrazyGames.SDK.init();CG=window.CrazyGames.SDK;
@@ -610,7 +637,7 @@ function finish(why){clearInterval(tmr);const s=sess;if(!s||s.done)return;s.done
  if(s.mode==='time'){const k='time'+s.time;if(s.score>(S.best[k]||0)){S.best[k]=s.score;s.newBest=true}}
  if(s.n>=3&&acc>=.5)S.flags.win=1;if(s.n>=5&&acc===1)S.flags.perfect=1;
  if(s.n>0)S.hist.push({d:today(),ts:Date.now(),mode:s.mode,n:s.n,c:s.cor,score:s.score,cls:S.cls,topic:s.topic||'',name:S.name,av:S.avatar});
- if(S.hist.length>300)S.hist=S.hist.slice(-300);save();view='result';paint();
+ if(S.hist.length>300)S.hist=S.hist.slice(-300);save();if(s.mode!=='battle')submitCrazyLeaderboardScore(s.score);view='result';paint();
  if(acc>=.7)confetti(110);sfx('done');
  setTimeout(()=>{if(s.up)levelUpModal();setTimeout(checkAch,s.up?600:50)},700)}
 function vResult(el){const s=sess;if(s.mode==='battle')return vBattleRes(el);const acc=s.n?Math.round(s.cor/s.n*100):0,stars=acc>=90?3:acc>=70?2:acc>=40?1:0,wr=s.log.filter(l=>!l.ok&&!l.skip),avg=s.n?((Date.now()-s.t0)/1000/s.n).toFixed(1):0;
@@ -658,7 +685,7 @@ function vRanks(el){const tab=vp.tab||'all',d=today(),wk=new Date(Date.now()-6*8
  const row=(r,i)=>`<div class="glass lb"><b style="width:28px">#${i+1}</b>${avHTML(S.avatar,S.frame,'',1)}<div style="flex:1"><b>${S.set.privacy?esc(S.name):'Player'}</b><div class="note">${r.d} · ${r.mode} · ${r.c}/${r.n} correct</div></div><b>${r.score}</b></div>`;
  const pod=runs.length>=3?`<div class="pod"><div class="p2">🥈<br>${runs[1].score}</div><div class="p1">🥇<br><b>${runs[0].score}</b></div><div class="p3">🥉<br>${runs[2].score}</div></div>`:'';
  el.innerHTML=`<h2>Leaderboard</h2><p class="note">Ranks your best runs on this device.</p><div class="row" style="margin:10px 0 14px">${tabs.map(([k,l])=>`<button class="pill ${tab===k?'on':''}" onclick="vp.tab='${k}';paint()">${l}</button>`).join('')}</div>
- ${online?`<div class="glass pad"><span class="big">🌐</span><h3>Needs an online server</h3><p class="note">${tab==='fr'?'Friends':'Global'} rankings compare you with other real players, which requires accounts and a hosted server. Without one, any list here would be made up, so it stays off. Your own runs are under Daily, Weekly, All-time and Class.</p></div>`:runs.length?pod+runs.map(row).join(''):`<div class="glass pad">No runs yet for this view. Play a game to get on the board.</div>`}`}
+ ${online?`<div class="glass pad"><span class="big">🌐</span><h3>CrazyGames leaderboard access</h3><p class="note">Friends and Global rankings are provided by CrazyGames for invited games only. MATHVERSE is prepared to submit encrypted scores through the CrazyGames SDK when the game is invited and its leaderboard key is configured. No external login or invented player list is used. Until then, your real personal runs remain under Daily, Weekly, All-time and Class.</p></div>`:runs.length?pod+runs.map(row).join(''):`<div class="glass pad">No runs yet for this view. Play a game to get on the board.</div>`}`}
 function vMe(el){const items=[['stats','📈','Statistics','Charts, strengths and weak spots',GR.G],['ach','🏅','Achievements',`${Object.keys(S.ach).length}/${ACH.length} unlocked`,GR.E],['shop','🛍️','Avatars & Themes','Spend coins on cosmetics',GR.A],['settings','⚙️','Settings','Sound, theme, motion, account',GR.C]];
  el.innerHTML=`<div class="glass hero">${avHTML()}<div><h2>${esc(S.name)}</h2><div class="note">Level ${S.lvl} · Class ${S.cls} · ${S.board}</div></div></div><div class="grid w">${items.map(t=>`<button class="tile" style="--g:${grad(t[4])}" onclick="go('${t[0]}')"><span class="ic">${t[1]}</span><b>${t[2]}</b><small>${t[3]}</small></button>`).join('')}</div>`}
 function chart(vals,labels,color,max,fmt){const w=Math.max(280,vals.length*44),h=150,m=Math.max(max||1,...vals,1);
