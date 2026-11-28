@@ -35,7 +35,7 @@ The test suite samples generated questions across topics, classes and difficulty
 
 - Progress and the current leaderboard are stored locally in the browser.
 - The existing 1v1 Battle mode is a pass-and-play mode on one device.
-- Real-time online multiplayer, friend rooms and global leaderboards are **not implemented yet**. They require a deployed backend, room matchmaking and server-side score validation. In the CrazyGames environment, platform account identity and cross-device progress are provided by the CrazyGames SDK; the game does not create a separate login system. The UI must not present simulated data as real online players.
+- Multiplayer now includes a playable computer opponent with Easy, Medium and Hard difficulty, plus same-device pass-and-play. Online friend invites and random-player matchmaking are shown as coming soon and are **not connected yet**. Real-time online multiplayer, friend rooms and global leaderboards still require a deployed backend. They require a deployed backend, room matchmaking and server-side score validation. In the CrazyGames environment, platform account identity and cross-device progress are provided by the CrazyGames SDK; the game does not create a separate login system. The UI must not present simulated data as real online players.
 
 ## Deployment
 
