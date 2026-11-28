@@ -674,7 +674,7 @@ function onlineConnect(){
   sock.on('connect',()=>{if(!done){done=true;clearTimeout(timer);resolve(sock);}});
   sock.on('connect_error',()=>{if(!done){done=true;clearTimeout(timer);reject(new Error('Could not connect to the online server. Try again.'));}});
   sock.on('room:updated',d=>{online.room=d.room;online.players=d.room.players;online.status='waiting';if(view==='online')paint();});
-  sock.on('player:left',d=>{online.room=d.room;online.players=d.room.players;online.status='waiting';online.submitted=false;online.error='Your opponent disconnected.';if(view==='online')paint();});
+  sock.on('player:left',d=>{online.room=d.room;online.players=d.room.players;online.status='waiting';online.isHost=true;online.submitted=false;online.error='Your opponent disconnected.';if(view==='online')paint();});
   sock.on('match:started',d=>{online.room=d.room;online.players=d.room.players;online.question=d.question;online.index=0;online.total=d.total;online.scores=d.scores||{};online.answered=0;online.submitted=false;online.status='playing';if(view==='online')paint();});
   sock.on('match:answerResult',d=>{online.scores=d.scores||online.scores;online.answered=d.answered||0;if(view==='online')paint();});
   sock.on('match:nextQuestion',d=>{online.index=d.index;online.question=d.question;online.scores=d.scores||online.scores;online.answered=0;online.submitted=false;online.status='playing';if(view==='online')paint();});
