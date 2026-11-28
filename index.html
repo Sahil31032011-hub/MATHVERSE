@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MATHVERSE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Layout: fixed canvas background, glass cards in a responsive grid, one view visible at a time */
+:root{--lav:#c9b8ff;--sky:#b9dcff;--pink:#ffc6dd;--mint:#bff2dc;--cream:#fff7ea;--purple:#7d5cf0;--ink:#2d2552;--ink2:#6a6191;--card:rgba(255,255,255,.62);--card2:rgba(255,255,255,.85);--line:rgba(255,255,255,.9);--glow:0 8px 32px rgba(125,92,240,.22);--bg1:#e8defc;--bg2:#d5ecff;--bg3:#ffe3ef;--ok:#2fbf8a;--bad:#ef6f8e;--font-d:'Baloo 2',system-ui,sans-serif;--font-b:'Nunito',system-ui,sans-serif;--r:22px}
+:root[data-theme=dark]{--ink:#f1ecff;--ink2:#b9b0e0;--card:rgba(40,32,78,.58);--card2:rgba(52,42,100,.85);--line:rgba(190,170,255,.28);--bg1:#1d1740;--bg2:#17254d;--bg3:#2f1a4a;--glow:0 8px 32px rgba(0,0,0,.4)}
+:root[data-skin=mint]{--bg1:#d7f7ea;--bg2:#d0edff;--bg3:#fdf6d5;--purple:#22a67a}
+:root[data-skin=blush]{--bg1:#ffe0ec;--bg2:#ffe9d6;--bg3:#f0dcff;--purple:#e0508a}
+:root[data-skin=galaxy]{--bg1:#1b1446;--bg2:#10204a;--bg3:#3a1d5c;--purple:#a58bff;--ink:#f1ecff;--ink2:#b9b0e0;--card:rgba(40,32,78,.58);--card2:rgba(52,42,100,.85);--line:rgba(190,170,255,.28)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:var(--font-b);color:var(--ink);background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));background-size:300% 300%;animation:bgmove 24s ease infinite;overflow-x:hidden}
+@keyframes bgmove{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+#bg,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#bg{z-index:0}#fx{z-index:90}
+#app{position:relative;z-index:1;min-height:100%;max-width:1100px;margin:0 auto;padding:12px 16px 96px}
+h1,h2,h3{font-family:var(--font-d);margin:0;letter-spacing:.2px}
+h2{font-size:1.5rem}h3{font-size:1.1rem}
+.glass{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--glow)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:14px;position:sticky;top:8px;z-index:20}
+.logo{font-family:var(--font-d);font-weight:800;font-size:1.35rem;background:linear-gradient(90deg,#7d5cf0,#ff7ab0,#34c9a0);-webkit-background-clip:text;background-clip:text;color:transparent;cursor:pointer}
+.sp{flex:1}.chip{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:99px;background:var(--card2);font-weight:800;font-size:.9rem;border:1px solid var(--line)}
+.btn{font:inherit;font-weight:800;border:0;border-radius:16px;padding:12px 20px;color:#fff;background:linear-gradient(135deg,#8f6cff,#ff7ab0);box-shadow:0 6px 18px rgba(125,92,240,.35);cursor:pointer;position:relative;overflow:hidden;transition:transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;min-height:44px}
+.btn:hover{transform:translateY(-2px) scale(1.03)}.btn:active{transform:scale(.95)}
+.btn.alt{background:var(--card2);color:var(--ink);box-shadow:none;border:1.5px solid var(--line)}
+.btn.ok{background:linear-gradient(135deg,#34c9a0,#7be0b8)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(3.2);opacity:0}}
+.view{animation:vin .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes vin{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.grid.w{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.tile{padding:16px;cursor:pointer;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s;text-align:left;font:inherit;color:inherit;border:1.5px solid var(--line);min-height:112px;display:flex;flex-direction:column;gap:6px}
+.tile::before{content:"";position:absolute;inset:0;background:var(--g);opacity:.55;z-index:-1}
+.tile{isolation:isolate;border-radius:var(--r);box-shadow:var(--glow)}
+.tile:hover{transform:translateY(-5px) rotate(-.6deg);box-shadow:0 14px 36px rgba(125,92,240,.34)}
+.tile .ic{font-size:1.9rem;font-family:var(--font-d);font-weight:800;animation:bob 3.4s ease-in-out infinite}
+.tile b{font-family:var(--font-d);font-size:1.05rem}.tile small{color:var(--ink2);font-weight:700}
+@keyframes bob{50%{transform:translateY(-5px) rotate(4deg)}}
+.hero{padding:18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:2.3rem;background:linear-gradient(135deg,var(--lav),var(--pink));position:relative;flex:none;border:4px solid #fff;box-shadow:0 0 0 3px var(--purple),0 0 22px rgba(125,92,240,.5)}
+.av.f1{box-shadow:0 0 0 4px #ffd36b,0 0 24px #ffd36b}.av.f2{box-shadow:0 0 0 4px #5ee0b5,0 0 24px #5ee0b5}.av.f3{box-shadow:0 0 0 4px #ff7ab0,0 0 26px #ff7ab0,0 0 0 8px #b9dcff}
+.av .acc{position:absolute;top:-14px;right:-6px;font-size:1.4rem}
+.av.sm{width:42px;height:42px;font-size:1.4rem;border-width:2px}
+.bar{height:14px;border-radius:99px;background:rgba(125,92,240,.18);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#8f6cff,#ff7ab0,#ffd36b);background-size:200%;animation:sh 3s linear infinite;transition:width .9s cubic-bezier(.2,.9,.3,1)}
+@keyframes sh{to{background-position:200% 0}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sec{margin:20px 4px 10px;display:flex;align-items:center;gap:8px}
+.pill{padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font:inherit;font-weight:800;color:var(--ink);cursor:pointer;min-height:40px}
+.pill.on{background:linear-gradient(135deg,#8f6cff,#ff7ab0);color:#fff}
+.pill[disabled]{opacity:.45}
+.pad{padding:18px}
+/* quiz */
+.qwrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.qhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qcard{padding:26px 20px;text-align:center;min-height:150px;display:grid;place-items:center;position:relative}
+.qtext{font-family:var(--font-d);font-weight:700;font-size:clamp(1.3rem,5.2vw,2.1rem);line-height:1.35;overflow-wrap:anywhere}
+.qtype{position:absolute;top:10px;left:14px;font-size:.75rem;font-weight:900;color:var(--ink2);text-transform:uppercase;letter-spacing:1px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:420px){.opts{grid-template-columns:1fr}}
+.opt{font:inherit;font-family:var(--font-d);font-weight:700;font-size:1.25rem;padding:16px 10px;border-radius:18px;border:2px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;min-height:64px;transition:transform .2s cubic-bezier(.3,1.6,.5,1),background .25s,border-color .25s;animation:pop .45s backwards;overflow-wrap:anywhere;position:relative;overflow:hidden}
+.opt:nth-child(2){animation-delay:.06s}.opt:nth-child(3){animation-delay:.12s}.opt:nth-child(4){animation-delay:.18s}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.9)}}
+.opt:hover{transform:translateY(-3px) scale(1.02);border-color:var(--purple)}
+.opt.right{background:linear-gradient(135deg,#8ff0c4,#4fd6a0);color:#063;border-color:#2fbf8a;animation:rightp .6s}
+.opt.wrong{background:linear-gradient(135deg,#ffd0dc,#ffb0c6);color:#7a1230;border-color:var(--bad);animation:shake .45s}
+@keyframes rightp{40%{transform:scale(1.07);box-shadow:0 0 30px #4fd6a0}}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.inp{font:inherit;font-family:var(--font-d);font-size:1.4rem;font-weight:700;text-align:center;padding:14px;border-radius:16px;border:2px solid var(--line);background:var(--card2);color:var(--ink);width:100%}
+.expl{padding:16px;animation:vin .35s}
+.expl ol{margin:6px 0 8px 18px;padding:0}.expl .fm{display:inline-block;background:rgba(125,92,240,.15);padding:4px 10px;border-radius:10px;font-weight:800;margin-top:4px}
+.timer{width:54px;height:54px;position:relative;flex:none}
+.timer svg{transform:rotate(-90deg)}.timer span{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:.95rem}
+.match{display:grid;gap:10px}.match .mr{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
+.match select{font:inherit;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--card2);color:var(--ink);font-weight:800;min-height:44px;width:100%}
+.stat{padding:14px;text-align:center}.stat b{display:block;font-family:var(--font-d);font-size:1.7rem}.stat small{color:var(--ink2);font-weight:800}
+.lb{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:8px}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:10px 0 18px}
+.pod>div{flex:1;max-width:150px;text-align:center;padding:12px 6px;border-radius:20px 20px 8px 8px;animation:rise .8s cubic-bezier(.2,1,.3,1) backwards}
+.pod .p1{height:170px;background:linear-gradient(#ffe48a,#ffc94d)}.pod .p2{height:140px;background:linear-gradient(#e6ecff,#b9c6ee);animation-delay:.15s}.pod .p3{height:118px;background:linear-gradient(#ffd5b5,#f0a77a);animation-delay:.3s}
+.pod{color:#3a2c00}@keyframes rise{from{transform:translateY(60px);opacity:0}}
+.badge{padding:14px;text-align:center;position:relative}.badge .em{font-size:2.4rem;display:block}.badge.lock{filter:grayscale(1);opacity:.55}.badge.got .em{animation:bob 3s infinite}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(40,25,90,.45);display:grid;place-items:center;padding:16px;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.modal>div{max-width:420px;width:100%;padding:24px;text-align:center;animation:mpop .5s cubic-bezier(.2,1.5,.4,1);max-height:90%;overflow:auto;background:var(--card2)}
+@keyframes mpop{from{transform:scale(.7);opacity:0}}
+.big{font-size:3.4rem;animation:bob 2s infinite;display:block}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:30;display:flex;gap:4px;padding:6px;width:min(560px,calc(100% - 20px));justify-content:space-around}
+.nav button{font:inherit;background:none;border:0;color:var(--ink2);font-weight:800;font-size:.7rem;padding:6px 4px;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;flex:1;min-height:44px}
+.nav button span{font-size:1.25rem}.nav button.on{background:linear-gradient(135deg,#8f6cff,#ff7ab0);color:#fff}
+.tg{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;gap:10px}
+.sw{width:50px;height:28px;border-radius:99px;background:rgba(125,92,240,.25);position:relative;border:0;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.sw.on{background:var(--purple)}.sw.on::after{transform:translateX(22px)}
+input[type=range]{width:140px;accent-color:var(--purple)}
+.lvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.lvl button{padding:12px;border-radius:18px;border:1.5px solid var(--line);background:var(--card2);font:inherit;font-weight:800;color:var(--ink);cursor:pointer;min-height:64px}
+.lvl button:disabled{opacity:.45}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:95;padding:12px 20px;animation:vin .4s,fade .4s 3.2s reverse forwards;font-weight:800}
+textarea.inp{font-size:.8rem;height:110px;text-align:left;font-family:monospace}
+.note{color:var(--ink2);font-weight:700;font-size:.9rem}
+.splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));transition:opacity .6s}
+.splash .sym{font-family:var(--font-d);font-size:4rem;font-weight:800;animation:spin 1.6s ease-in-out infinite}
+@keyframes spin{50%{transform:rotate(180deg) scale(1.25)}}
+body.noanim *{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}}
+</style></head><body><canvas id="bg"></canvas><canvas id="fx"></canvas><div class="splash" id="splash"><div style="text-align:center"><div class="sym">π</div><h2>MATHVERSE</h2></div></div><div id="app"></div><script>
+// ===== MATHVERSE question engine (part 1: helpers, basic, arithmetic) =====
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const P=a=>a[R(0,a.length-1)];
+const SH=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const F=n=>{if(typeof n==='string')return n;const r=Math.round(n*100)/100;return Object.is(r,-0)?'0':String(r)};
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const MAG=l=>[10,20,50,100,500,1000][l-1]; // magnitude by level
+function num(l,lo=1){return R(lo,MAG(l))}
+function mk(q,ans,wr,steps,formula,opt){
+  opt=opt||{};ans=F(ans);const set=new Set([ans]);
+  const out=[];
+  for(const w of wr){const s=F(w);if(!set.has(s)){set.add(s);out.push(s)}}
+  let k=1,guard=0;const base=parseFloat(ans);
+  while(out.length<3&&guard++<200){
+    let s;
+    if(isFinite(base)&&!opt.str){const d=(R(1,3)*(guard%2?1:-1))*Math.max(1,Math.round(Math.abs(base)*0.1*k)||k);s=F(base+d);k+=0.3}
+    else{s=ans+' '+String.fromCharCode(97+guard)}
+    if(!set.has(s)){set.add(s);out.push(s)}
+  }
+  return {q:q,ans:ans,opts:SH([ans,...out.slice(0,3)]),steps:steps,formula:formula||'',fill:!!opt.fill&&isFinite(base),num:isFinite(base)&&!opt.str}
+}
+const T={}; // topics: id -> {n:name,g:group,c:min class,f:fn(l,cls)}
+const G={A:'Basic Mathematics',B:'Arithmetic',C:'Algebra',D:'Geometry',E:'Mensuration',F:'Trigonometry',G:'Statistics & Probability',H:'Advanced Mathematics',I:'Mental Mathematics'};
+function add(id,n,g,c,f,ic){T[id]={id,n,g,c,f,ic:ic||'✦'}}
+// ---- A. Basic
+add('add','Addition','A',1,l=>{const a=num(l),b=num(l);return mk(`${a} + ${b} = ?`,a+b,[a+b+10,a+b-10,a+b+1,a+b-1],[`Add ${a} and ${b}.`,`${a} + ${b} = ${a+b}`],'a + b',{fill:1})},'+');
+add('sub','Subtraction','A',1,l=>{let a=num(l,2),b=num(l);if(b>a)[a,b]=[b,a];return mk(`${a} − ${b} = ?`,a-b,[a-b+10,a-b-10,a-b+1,b-a+a+b],[`Subtract ${b} from ${a}.`,`${a} − ${b} = ${a-b}`],'a − b',{fill:1})},'−');
+add('mul','Multiplication','A',1,l=>{const a=R(2,[5,9,12,20,50,99][l-1]),b=R(2,[5,9,12,20,30,60][l-1]);return mk(`${a} × ${b} = ?`,a*b,[a*b+a,a*b-b,a*b+10,a*b-10],[`Multiply ${a} by ${b}.`,`${a} × ${b} = ${a*b}`],'a × b',{fill:1})},'×');
+add('div','Division','A',1,l=>{const b=R(2,[5,9,12,20,30,50][l-1]),q=R(2,[9,12,20,50,99,200][l-1]);return mk(`${b*q} ÷ ${b} = ?`,q,[q+1,q-1,q+b,q*2],[`Find how many times ${b} fits in ${b*q}.`,`${b} × ${q} = ${b*q}`],'dividend ÷ divisor = quotient',{fill:1})},'÷');
+add('table','Multiplication Tables','A',1,l=>{const t=R(2,[5,10,12,15,19,25][l-1]),k=R(2,[10,10,12,15,19,20][l-1]);return mk(`${t} × ${k} = ?`,t*k,[t*k+t,t*k-t,t*(k+2),t*k+k],[`Use the table of ${t}.`,`${t} × ${k} = ${t*k}`],'Table of n',{fill:1})},'⊞');
+add('place','Place Value','A',2,l=>{const d=Math.min(l+2,7);let s='';for(let i=0;i<d;i++)s+=i?R(0,9):R(1,9);const i=R(0,d-1);const dig=+s[i];const pv=Math.pow(10,d-1-i);const v=dig*pv;
+  if(dig===0)return T.place.f(l);
+  return mk(`What is the place value of ${dig} in ${(+s).toLocaleString('en-IN')} (the ${i+1}${['st','nd','rd'][i]||'th'} digit from left)?`,v,[dig*pv*10,dig*pv/10<1?dig:dig*pv/10,dig,dig*pv*100],[`The digit sits ${d-1-i} places from the right.`,`Place value = ${dig} × ${pv} = ${v}`],'Place value = digit × 10ⁿ')},'#');
+add('number','Number System','A',3,l=>{const k=R(0,2);const m=MAG(l);
+  if(k===0){const a=R(2,m);return mk(`Which number comes just after ${a}?`,a+1,[a-1,a+2,a],['Next number = number + 1.'],'n + 1',{fill:1})}
+  if(k===1){const a=R(2,m)*3;return mk(`The predecessor of ${a} is?`,a-1,[a+1,a-2,a],['Predecessor = n − 1.'],'n − 1',{fill:1})}
+  const t=R(1,m),u=R(0,9);const n=t*10+u;return mk(`Round ${n} to the nearest ten.`,Math.round(n/10)*10,[Math.floor(n/10)*10-10,Math.ceil(n/10)*10+10,n,Math.round(n/10)*10+10],[`Look at the units digit (${u}). 5 or more rounds up.`],'Rounding rule',{fill:1})},'∞');
+add('fm','Factors and Multiples','A',4,l=>{const n=R(2,[6,10,12,20,30,50][l-1])*P([2,3,4,6]);let c=0;for(let i=1;i<=n;i++)if(n%i===0)c++;
+  return mk(`How many factors does ${n} have?`,c,[c+1,c-1,c+2,c*2],[`List all numbers that divide ${n} exactly.`,`Count = ${c}`],'Factor: divides exactly')},'⧉');
+add('hcf','HCF','A',5,l=>{const g=R(2,[6,9,12,15,20,30][l-1]),a=g*R(2,9),b=g*R(2,9);const h=gcd(a,b);return mk(`HCF of ${a} and ${b} = ?`,h,[h*2,lcm(a,b),h+1,Math.max(1,h-1)],[`Use prime factorisation or Euclid's algorithm.`,`HCF(${a}, ${b}) = ${h}`],'HCF × LCM = a × b',{fill:1})},'H');
+add('lcm','LCM','A',5,l=>{const a=R(2,[6,9,12,15,20,30][l-1]),b=R(2,[6,9,12,15,20,30][l-1]);const m=lcm(a,b);return mk(`LCM of ${a} and ${b} = ?`,m,[a*b===m?m+a:a*b,gcd(a,b),m*2,m+a],[`LCM = (a × b) ÷ HCF`,`(${a} × ${b}) ÷ ${gcd(a,b)} = ${m}`],'LCM = a × b ÷ HCF',{fill:1})},'L');
+add('bodmas','BODMAS','A',6,l=>{const a=R(2,12),b=R(2,12),c=R(2,12);const d=R(2,9);let q,v,st;
+  const k=l<3?0:l<5?1:2;
+  if(k===0){q=`${a} + ${b} × ${c}`;v=a+b*c;st=[`Multiply first: ${b} × ${c} = ${b*c}`,`${a} + ${b*c} = ${v}`]}
+  else if(k===1){q=`(${a} + ${b}) × ${c} − ${d}`;v=(a+b)*c-d;st=[`Brackets: ${a+b}`,`${a+b} × ${c} = ${(a+b)*c}`,`− ${d} = ${v}`]}
+  else{const e=d*c;q=`${a} × ${b} + ${e} ÷ ${c} − (${d} − 1)`;v=a*b+d-(d-1);st=[`Division: ${e} ÷ ${c} = ${d}`,`Bracket: ${d-1}`,`${a*b} + ${d} − ${d-1} = ${v}`]}
+  return mk(`${q} = ?`,v,[v+c,v-b,v+1,v+d],st,'B-O-D-M-A-S order',{fill:1})},'()');
+add('int','Integers','A',6,l=>{const m=[9,15,30,60,99,200][l-1],a=R(-m,m),b=R(-m,m);const op=P(['+','−','×']);const v=op==='+'?a+b:op==='−'?a-b:a*b;const bs=b<0?`(${b})`:b;
+  return mk(`${a<0?`(${a})`:a} ${op} ${bs} = ?`,v,[-v,v+2,v-2,a+b+(op==='×'?1:0)],[`Apply sign rules carefully.`,`Result = ${v}`],'Same signs: add; (−)×(−)=+',{fill:1})},'±');
+add('whole','Whole Numbers','A',6,l=>{const a=R(1,MAG(l)),b=R(1,12);return mk(`Which property gives ${a} × ${b} = ${b} × ${a}?`,'Commutative',['Associative','Distributive','Identity'],['Order does not change a product.'],'a×b = b×a',{str:1})},'W');
+add('nat','Natural Numbers','A',6,l=>{const n=R(5,[9,19,49,99,199,499][l-1]);const s=n*(n+1)/2;return mk(`Sum of first ${n} natural numbers = ?`,s,[s+n,n*n,s-n,s+1],[`Use n(n+1)/2.`,`${n} × ${n+1} ÷ 2 = ${s}`],'Sₙ = n(n+1)/2',{fill:1})},'ℕ');
+// ---- B. Arithmetic
+function frac(a,b){const g=gcd(a,b);return `${a/g}/${b/g}`}
+add('frac','Fractions','B',4,l=>{const b=P([2,3,4,5,6,8,10]),d=P([2,3,4,5,6,8,10]);const a=R(1,b),c=R(1,d);const n=a*d+c*b,dn=b*d;
+  return mk(`${a}/${b} + ${c}/${d} = ?`,frac(n,dn),[frac(a+c,b+d),frac(Math.abs(a*d-c*b)||1,dn),frac(n+1,dn),frac(n,dn+b)],[`LCD method: (${a}×${d} + ${c}×${b}) / (${b}×${d}) = ${n}/${dn}`,`Simplify → ${frac(n,dn)}`],'a/b + c/d = (ad+bc)/bd',{str:1})},'½');
+add('dec','Decimals','B',4,l=>{const a=R(11,99+l*100)/10,b=R(11,99+l*50)/10;const op=P(['+','−','×']);let v=op==='+'?a+b:op==='−'?a-b:a*b;
+  return mk(`${a} ${op} ${b} = ?`,v,[v+0.1,v-0.1,v*10,v+1],[`Line up the decimal points (or count decimal places for ×).`,`Answer = ${F(v)}`],'Decimal arithmetic',{fill:1})},'.');
+add('pct','Percentages','B',5,l=>{const p=P([5,10,12,15,20,25,30,40,50,60,75]),n=R(2,[5,10,20,40,80,100][l-1])*20;const v=n*p/100;
+  return mk(`${p}% of ${n} = ?`,v,[v+p,n-v,v*2,v/2],[`${p}/100 × ${n}`,`= ${v}`],'x% of N = x/100 × N',{fill:1})},'%');
+add('ratio','Ratio and Proportion','B',6,l=>{const a=R(2,9),b=R(2,9),k=R(2,[3,5,8,12,20,30][l-1]);const tot=(a+b)*k;
+  return mk(`Divide ${tot} in the ratio ${a}:${b}. What is the larger share?`,Math.max(a,b)*k,[Math.min(a,b)*k,tot/2+k,Math.max(a,b)*k+k],[`Total parts = ${a+b}`,`One part = ${tot} ÷ ${a+b} = ${k}`,`Larger share = ${Math.max(a,b)} × ${k}`],'Share = part/total × amount',{fill:1})},':');
+add('avg','Average','B',5,l=>{const n=R(3,6),k=R(5,[10,20,40,80,100,200][l-1]);const arr=[];let s=0;for(let i=0;i<n-1;i++){const x=R(k,k*2);arr.push(x);s+=x}const avg=R(k,k*2);const last=avg*n-s;if(last<1)return T.avg.f(l);arr.push(last);
+  return mk(`The average of ${arr.slice(0,-1).join(', ')} and x is ${avg}. Find x.`,last,[last+n,last-n,avg,last+avg],[`Total = ${avg} × ${n} = ${avg*n}`,`x = ${avg*n} − ${s} = ${last}`],'Average = Sum ÷ Count',{fill:1})},'x̄');
+add('pl','Profit and Loss','B',7,l=>{const cp=R(2,[10,20,40,80,100,200][l-1])*50,p=P([5,10,15,20,25,30]);const profit=P([true,false]);const sp=cp*(profit?100+p:100-p)/100;
+  return mk(`An item bought for ₹${cp} is sold at ₹${sp}. ${profit?'Profit':'Loss'} % = ?`,p,[p+5,p-2>0?p-2:p+10,p*2,p+10],[`${profit?'Profit':'Loss'} = ₹${Math.abs(sp-cp)}`,`% = ${Math.abs(sp-cp)}/${cp} × 100 = ${p}%`],'P% = (P / CP) × 100',{fill:1})},'₹');
+add('si','Simple Interest','B',7,l=>{const p=R(1,[5,10,20,40,80,100][l-1])*500,r=R(2,12),t=R(1,6);const i=p*r*t/100;
+  return mk(`Simple interest on ₹${p} at ${r}% p.a. for ${t} years = ₹?`,i,[i*2,p*r/100,i+p,i/2],[`SI = P×R×T/100`,`${p}×${r}×${t}/100 = ${i}`],'SI = PRT/100',{fill:1})},'₹');
+add('ci','Compound Interest','B',8,l=>{const p=R(1,[2,4,8,16,20,40][l-1])*1000,r=P([5,10,20]),t=2;const a=p*Math.pow(1+r/100,t);const ci=Math.round((a-p)*100)/100;
+  return mk(`Compound interest on ₹${p} at ${r}% p.a. for 2 years = ₹?`,ci,[p*r*t/100,ci+p,ci*1.1,ci-p*0.01],[`A = P(1+R/100)ⁿ = ${p}×(${(100+r)/100})² = ${F(a)}`,`CI = A − P = ${F(ci)}`],'A = P(1 + R/100)ⁿ',{fill:1})},'⟳');
+add('tw','Time and Work','B',8,l=>{const a=P([6,10,12,15,20,30]),b=P([6,10,12,15,20,30]);const t=a*b/(a+b);
+  return mk(`A finishes a job in ${a} days, B in ${b} days. Together they take (days)?`,t,[(a+b)/2,a+b,a*b/(a+b)+1],[`Rate together = 1/${a} + 1/${b}`,`Time = ${a}×${b}/(${a}+${b}) = ${F(t)}`],'T = ab/(a+b)',{fill:1})},'⏱');
+add('sdt','Speed, Distance and Time','B',6,l=>{const s=R(2,[6,10,20,40,60,90][l-1])*5,t=R(2,[5,6,8,10,12,15][l-1]);const k=P(['d','s','t']);
+  if(k==='d')return mk(`A car at ${s} km/h travels for ${t} h. Distance (km)?`,s*t,[s+t,s*t+s,s*t-t,s*t*2],[`Distance = Speed × Time`,`${s} × ${t} = ${s*t}`],'D = S × T',{fill:1});
+  if(k==='s')return mk(`A car covers ${s*t} km in ${t} h. Speed (km/h)?`,s,[s*2,s+t,s-t>0?s-t:s+5],[`Speed = Distance ÷ Time`,`${s*t} ÷ ${t} = ${s}`],'S = D ÷ T',{fill:1});
+  return mk(`A car at ${s} km/h covers ${s*t} km. Time (h)?`,t,[t+1,t*2,Math.max(1,t-1)],[`Time = Distance ÷ Speed`,`${s*t} ÷ ${s} = ${t}`],'T = D ÷ S',{fill:1})},'🚗');
+add('unit','Unitary Method','B',5,l=>{const n=R(3,12),c=R(2,[9,20,50,90,150,300][l-1]),m=R(2,12);return mk(`${n} pens cost ₹${n*c}. Cost of ${m} pens = ₹?`,m*c,[n*c+m,m*c+c,(n+m)*c,c],[`1 pen = ${n*c} ÷ ${n} = ₹${c}`,`${m} pens = ${m} × ${c} = ₹${m*c}`],'Find the value of one unit',{fill:1})},'1');
+add('prop','Direct and Inverse Proportion','B',8,l=>{const w=R(2,10),d=R(3,12),w2=R(2,10);const dir=P([true,false]);
+  if(dir){const c=R(2,[9,20,40,80,100,200][l-1]);return mk(`If ${w} kg of rice costs ₹${w*c}, then ${w+w2} kg costs ₹?`,(w+w2)*c,[w*c+w2,(w+w2)*c+c,w2*c],[`Direct proportion: cost ∝ weight`,`Cost per kg = ${c}`],'x₁/y₁ = x₂/y₂',{fill:1})}
+  const tot=w*d*w2;return mk(`${w*w2} workers finish a job in ${d} days. ${w2} workers take (days)?`,w*d,[d*2,d+w,w2*d],[`Inverse proportion: workers × days = constant = ${w*w2*d}`,`Days = ${w*w2*d} ÷ ${w2} = ${w*d}`],'x₁y₁ = x₂y₂',{fill:1})},'⇄');
+// ===== part 2: algebra, geometry, mensuration =====
+const sg=n=>n<0?`− ${-n}`:`+ ${n}`;
+const co=(c,v)=>c===1?v:c===-1?'−'+v:c+v;
+add('var','Variables','C',6,l=>{const x=R(2,[9,12,20,30,50,99][l-1]),a=R(2,9),b=R(1,20);return mk(`If x = ${x}, find ${a}x + ${b}.`,a*x+b,[a*x-b,a+x+b,a*(x+b)],[`Substitute x = ${x}.`,`${a}×${x} + ${b} = ${a*x+b}`],'Substitute the value',{fill:1})},'x');
+add('expr','Algebraic Expressions','C',7,l=>{const a=R(2,9),b=R(2,9),c=R(2,9),d=R(1,9);const k=a+c;return mk(`Simplify: ${a}x + ${b} + ${c}x + ${d}. Give the coefficient of x.`,k,[a*c,k+1,k-1],[`Combine like terms: ${a}x + ${c}x = ${k}x`,`Expression = ${k}x + ${b+d}`],'Like terms add',{fill:1})},'𝑥');
+add('ident','Algebraic Identities','C',8,l=>{const a=R(2,[9,12,20,30,50,99][l-1]),b=R(1,9);const k=P([0,1]);
+  if(k===0)return mk(`(${a}+${b})² = ?`,(a+b)**2,[a*a+b*b,(a+b)*2,a*a+b*b+a*b],[`(a+b)² = a² + 2ab + b²`,`${a*a} + ${2*a*b} + ${b*b} = ${(a+b)**2}`],'(a+b)² = a²+2ab+b²',{fill:1});
+  return mk(`${a}² − ${b}² = ?`,(a-b)*(a+b),[(a-b)**2,a*a+b*b,(a+b)**2],[`a² − b² = (a−b)(a+b)`,`(${a-b})(${a+b}) = ${(a-b)*(a+b)}`],'a² − b² = (a−b)(a+b)',{fill:1})},'²');
+add('lin','Linear Equations','C',7,l=>{const x=R(-[5,9,12,20,30,50][l-1],[5,9,12,20,30,50][l-1]),a=R(2,9),b=R(1,30);const c=a*x+b;
+  return mk(`Solve: ${a}x + ${b} = ${c}`,x,[x+1,-x,x-1,x+a],[`${a}x = ${c} − ${b} = ${c-b}`,`x = ${c-b} ÷ ${a} = ${x}`],'Isolate x',{fill:1})},'=');
+add('lin2','Linear Equations in Two Variables','C',9,l=>{const x=R(1,[5,8,10,15,20,30][l-1]),y=R(1,[5,8,10,15,20,30][l-1]);const a=R(1,4),b=R(1,4),c=R(1,4),d=R(1,4);if(a*d-b*c===0)return T.lin2.f(l);
+  return mk(`Solve: ${a}x + ${b}y = ${a*x+b*y} and ${c}x + ${d}y = ${c*x+d*y}. Find x + y.`,x+y,[x+y+1,x*y,x-y,x+y-1],[`Solve by elimination / substitution.`,`x = ${x}, y = ${y}`,`x + y = ${x+y}`],'Elimination method',{fill:1})},'⫴');
+add('poly','Polynomials','C',9,l=>{const a=R(1,5),b=R(-9,9),c=R(-9,9),x=R(-3,3)+(l>3?R(0,3):0);const v=a*x*x+b*x+c;
+  return mk(`Value of p(x) = ${a}x² ${sg(b)}x ${sg(c)} at x = ${x}`,v,[v+a,v-b,a*x+b*x+c,v+2],[`Substitute x = ${x}`,`${a}(${x*x}) + (${b})(${x}) + (${c}) = ${v}`],'p(a) = value at a',{fill:1})},'P');
+add('fac','Factorisation','C',8,l=>{const p=R(1,[5,8,10,12,15,20][l-1]),q=R(1,[5,8,10,12,15,20][l-1]);
+  return mk(`Factorise x² + ${p+q}x + ${p*q}. What are the factors (x + a)(x + b) with a−b = ?  (a ≥ b)`,Math.abs(p-q),[p+q,p*q,Math.abs(p-q)+1],[`Find two numbers with sum ${p+q} and product ${p*q}`,`They are ${p} and ${q}`,`Difference = ${Math.abs(p-q)}`],'x²+(a+b)x+ab=(x+a)(x+b)',{fill:1})},'⊗');
+add('quad','Quadratic Equations','C',10,l=>{const r1=R(-[5,6,8,10,12,15][l-1],[5,6,8,10,12,15][l-1]),r2=R(1,[5,6,8,10,12,15][l-1]);const b=-(r1+r2),c=r1*r2;const big=Math.max(r1,r2);
+  return mk(`Larger root of x² ${sg(b)}x ${sg(c)} = 0 is?`,big,[Math.min(r1,r2),-big,big+1,r1+r2],[`Sum of roots = ${r1+r2}, product = ${c}`,`Roots: ${r1}, ${r2}`],'x = [−b ± √(b²−4ac)] / 2a',{fill:1})},'√');
+add('exp','Exponents and Powers','C',7,l=>{const b=R(2,[3,5,7,9,10,12][l-1]),m=R(2,6),n=R(2,6);const k=P([0,1]);
+  if(k===0)return mk(`${b}^${m} × ${b}^${n} = ${b}^?`,m+n,[m*n,m-n+0,m+n+1,m+n-1],[`Same base: add exponents`,`${m} + ${n} = ${m+n}`],'aᵐ × aⁿ = aᵐ⁺ⁿ',{fill:1});
+  return mk(`${b}^${m+n} ÷ ${b}^${n} = ${b}^?`,m,[m+n,m+n+n,n,m+1],[`Same base: subtract exponents`,`${m+n} − ${n} = ${m}`],'aᵐ ÷ aⁿ = aᵐ⁻ⁿ',{fill:1})},'ⁿ');
+add('seq','Sequences and Series','C',10,l=>{const a=R(1,20),d=R(2,[5,8,10,12,15,20][l-1]);const n=R(4,10);const s=[0,1,2,3].map(i=>a+i*d);const t=a+(n-1)*d;
+  return mk(`Sequence: ${s.join(', ')}, … Find the ${n}th term.`,t,[t+d,t-d,a*n,t+a],[`Common difference d = ${d}`,`aₙ = ${a} + (${n}−1)×${d} = ${t}`],'aₙ = a + (n−1)d',{fill:1})},'⋯');
+add('ap','Arithmetic Progressions','C',10,l=>{const a=R(1,15),d=R(2,[5,8,10,12,15,20][l-1]),n=R(5,[10,12,15,20,25,30][l-1]);const s=n*(2*a+(n-1)*d)/2;
+  return mk(`Sum of first ${n} terms of AP with a = ${a}, d = ${d}.`,s,[s+n,s-d,n*(a+d),s*2],[`Sₙ = n/2 [2a + (n−1)d]`,`= ${n}/2 × ${2*a+(n-1)*d} = ${s}`],'Sₙ = n/2 [2a+(n−1)d]',{fill:1})},'Σ');
+// ---- D. Geometry
+add('angles','Lines and Angles','D',6,l=>{const a=R(10,[80,85,88,89,89,89][l-1]);const k=P([0,1,2]);
+  if(k===0)return mk(`Complement of ${a}° = ?`,90-a,[180-a,a,90+a,360-a],[`Complementary angles sum to 90°.`,`90 − ${a} = ${90-a}`],'Complement = 90° − θ',{fill:1});
+  if(k===1)return mk(`Supplement of ${a}° = ?`,180-a,[90-a,a,360-a,180+a],[`Supplementary angles sum to 180°.`,`180 − ${a} = ${180-a}`],'Supplement = 180° − θ',{fill:1});
+  return mk(`Two lines intersect forming an angle of ${a}°. The adjacent angle is?`,180-a,[90-a,a+90,a,360-a],[`Linear pair adds to 180°.`,`180 − ${a} = ${180-a}`],'Linear pair = 180°',{fill:1})},'∠');
+add('tri','Triangles','D',6,l=>{const a=R(20,80),b=R(20,Math.min(100,159-a));const c=180-a-b;if(c<=0)return T.tri.f(l);
+  return mk(`Angles of a triangle are ${a}° and ${b}°. The third angle is?`,c,[180-a,c+10,c-10,360-a-b],[`Angle sum = 180°.`,`180 − ${a} − ${b} = ${c}`],'Sum of angles = 180°',{fill:1})},'△');
+add('quadl','Quadrilaterals','D',8,l=>{const a=R(60,110),b=R(60,110),c=R(60,110);const d=360-a-b-c;if(d<=20||d>=180)return T.quadl.f(l);
+  return mk(`Three angles of a quadrilateral are ${a}°, ${b}°, ${c}°. Fourth angle?`,d,[d+10,180-a,d-10,360-a-b],[`Sum of angles = 360°.`,`360 − ${a+b+c} = ${d}`],'Sum = 360°',{fill:1})},'▱');
+add('circ','Circles','D',9,l=>{const a=R(20,[60,80,100,120,140,170][l-1]);
+  return mk(`An arc subtends ${a*2}° at the centre. Angle at the circumference = ?`,a,[a*2,180-a,a/2,a+10],[`Angle at centre = 2 × angle at circumference.`,`${a*2} ÷ 2 = ${a}`],'Centre angle = 2 × circumference angle',{fill:1})},'◯');
+add('poly2','Polygons','D',8,l=>{const n=R(5,[8,10,12,14,16,20][l-1]);const s=(n-2)*180;
+  return mk(`Sum of interior angles of a polygon with ${n} sides = ?`,s,[(n-1)*180,n*180,(n-2)*90,s+180],[`(n−2) × 180°`,`(${n}−2) × 180 = ${s}`],'(n−2) × 180°',{fill:1})},'⬡');
+add('cong','Congruence','D',7,l=>{const c=P([['SSS','three sides of one triangle equal three sides of another'],['SAS','two sides and the included angle equal'],['ASA','two angles and the included side equal'],['RHS','hypotenuse and one side of right triangles equal']]);
+  return mk(`Which rule: ${c[1]}?`,c[0],['SSS','SAS','ASA','RHS','AAA'].filter(x=>x!==c[0]),[`This is the ${c[0]} criterion.`],'SSS, SAS, ASA, RHS',{str:1})},'≅');
+add('sim','Similarity','D',10,l=>{const a=R(2,9),k=R(2,[3,4,5,6,8,10][l-1]);
+  return mk(`Triangles are similar with scale ratio 1:${k}. A side of 1st triangle is ${a} cm. Matching side of 2nd?`,a*k,[a+k,a*k*k,a*k+1],[`Corresponding sides are in the ratio.`,`${a} × ${k} = ${a*k}`],'Corresponding sides proportional',{fill:1})},'∼');
+add('coord','Coordinate Geometry','D',9,l=>{const m=[5,8,12,20,30,50][l-1];const x1=R(-m,m),y1=R(-m,m),dx=R(1,m),dy=R(1,m);const x2=x1+dx*2,y2=y1+dy*2;
+  return mk(`Midpoint x-coordinate of (${x1}, ${y1}) and (${x2}, ${y2})?`,(x1+x2)/2,[x1+x2,(x1+x2)/2+1,(y1+y2)/2,x2-x1],[`Midpoint = ((x₁+x₂)/2, (y₁+y₂)/2)`,`(${x1}+${x2})/2 = ${(x1+x2)/2}`],'M = ((x₁+x₂)/2, (y₁+y₂)/2)',{fill:1})},'⊹');
+add('constr','Geometrical Constructions','D',9,l=>{const q=P([['Bisect a 60° angle: each part measures (°)',30,[60,15,45]],['Angle made by constructing an equilateral triangle (°)',60,[90,45,30]],['Perpendicular bisector divides a segment into parts with ratio (x:1) x =',1,[2,3,0]],['Number of equal angles formed when you trisect 90° each (°)',30,[45,60,15]]]);
+  return mk(q[0],q[1],q[2],[`Use compass and straightedge properties.`],'Construction rules',{fill:1})},'✎');
+add('thm','Theorems and Proofs','D',9,l=>{const a=R(3,[5,8,12,20,30,50][l-1]);const trip=P([[3,4,5],[5,12,13],[8,15,17],[7,24,25],[20,21,29]]);const k=R(1,3);const [x,y,z]=trip.map(v=>v*k);
+  return mk(`Pythagoras: a right triangle has legs ${x} and ${y}. Hypotenuse = ?`,z,[x+y,z+1,z-1,Math.abs(x-y)],[`c² = a² + b²`,`${x*x} + ${y*y} = ${z*z} → c = ${z}`],'c² = a² + b²',{fill:1})},'∴');
+// ---- E. Mensuration
+const pi=22/7;
+add('perim','Perimeter','E',4,l=>{const a=R(2,[10,15,30,50,80,120][l-1]),b=R(2,[10,15,30,50,80,120][l-1]);const sq=P([0,1]);
+  return sq?mk(`Perimeter of a square of side ${a} cm = ? cm`,4*a,[a*a,2*a,a*4+a,3*a],[`P = 4 × side`,`4 × ${a} = ${4*a}`],'P = 4a',{fill:1}):mk(`Perimeter of a rectangle ${a} cm × ${b} cm = ? cm`,2*(a+b),[a*b,a+b,2*a+b,4*(a+b)],[`P = 2(l + b)`,`2 × ${a+b} = ${2*(a+b)}`],'P = 2(l+b)',{fill:1})},'▭');
+add('area','Area','E',4,l=>{const a=R(2,[10,15,30,50,80,120][l-1]),b=R(2,[10,15,30,50,80,120][l-1]);const k=P([0,1,2]);
+  if(k===0)return mk(`Area of rectangle ${a} cm × ${b} cm = ? cm²`,a*b,[2*(a+b),a+b,a*b+a,a*b-b],[`A = l × b`,`${a} × ${b} = ${a*b}`],'A = l × b',{fill:1});
+  if(k===1){const e=a*2;return mk(`Area of triangle: base ${e} cm, height ${b} cm = ? cm²`,e*b/2,[e*b,e+b,e*b/2+b],[`A = ½ × b × h`,`½ × ${e} × ${b} = ${e*b/2}`],'A = ½ b h',{fill:1})}
+  const r=R(1,[7,14,21,28,35,42][l-1]);const v=Math.round(pi*r*r*100)/100;return mk(`Area of circle with radius ${r} cm (π = 22/7) = ? cm²`,v,[2*pi*r,pi*r,pi*r*r*2,pi*r*r+r],[`A = πr²`,`22/7 × ${r}² = ${F(v)}`],'A = πr²',{fill:1})},'▦');
+add('sa','Surface Area','E',8,l=>{const a=R(2,[6,9,12,15,20,30][l-1]);const k=P([0,1]);
+  if(k===0)return mk(`Total surface area of a cube of edge ${a} cm = ? cm²`,6*a*a,[4*a*a,a**3,6*a,12*a],[`TSA = 6a²`,`6 × ${a*a} = ${6*a*a}`],'TSA = 6a²',{fill:1});
+  const r=7*R(1,3),h=R(2,[8,10,15,20,25,30][l-1]);const v=2*pi*r*(r+h);return mk(`TSA of a cylinder r = ${r} cm, h = ${h} cm (π=22/7) = ? cm²`,v,[2*pi*r*h,pi*r*r*h,2*pi*r*r,pi*r*(r+h)],[`TSA = 2πr(r + h)`,`2×22/7×${r}×${r+h} = ${F(v)}`],'TSA = 2πr(r+h)',{fill:1})},'▣');
+add('vol','Volume','E',8,l=>{const a=R(2,[6,9,12,15,20,30][l-1]),b=R(2,12),c=R(2,12);return mk(`Volume of a cuboid ${a}×${b}×${c} cm = ? cm³`,a*b*c,[2*(a*b+b*c+c*a),a+b+c,a*b*c+a,a*b],[`V = l × b × h`,`${a}×${b}×${c} = ${a*b*c}`],'V = lbh',{fill:1})},'▤');
+add('d2','2D Shapes','E',5,l=>{const d=R(2,[10,15,30,50,80,120][l-1]);const e=R(2,12);return mk(`Area of a rhombus with diagonals ${d*2} cm and ${e*2} cm = ? cm²`,d*e*2,[d*e*4,d*2+e*2,d*e],[`A = ½ d₁ d₂`,`½ × ${d*2} × ${e*2} = ${d*e*2}`],'A = ½ d₁ d₂',{fill:1})},'◇');
+add('d3','3D Shapes','E',6,l=>{const sh=P([['cube',6,12,8],['cuboid',6,12,8],['square pyramid',5,8,5],['triangular prism',5,9,6]]);const k=P([1,2,3]);const nm=['','faces','edges','vertices'][k];
+  return mk(`Number of ${nm} in a ${sh[0]}?`,sh[k],[sh[k]+1,sh[k]-1,sh[k]+2,sh[k]*2],[`Euler: F + V − E = 2`,`${sh[0]} has ${sh[1]} faces, ${sh[2]} edges, ${sh[3]} vertices`],'F + V − E = 2',{fill:1})},'◈');
+add('cube','Cube','E',7,l=>{const a=R(2,[5,8,10,12,15,20][l-1]);return mk(`Volume of cube with edge ${a} cm = ? cm³`,a**3,[a*a,6*a*a,3*a,a**3+a],[`V = a³`,`${a}³ = ${a**3}`],'V = a³',{fill:1})},'🧊');
+add('cuboid','Cuboid','E',7,l=>{const a=R(2,[5,8,10,12,15,20][l-1]),b=R(2,9),c=R(2,9);const v=2*(a*b+b*c+c*a);return mk(`TSA of cuboid ${a}×${b}×${c} cm = ? cm²`,v,[a*b*c,a+b+c,v/2,v+a],[`TSA = 2(lb + bh + hl)`,`2(${a*b} + ${b*c} + ${c*a}) = ${v}`],'TSA = 2(lb+bh+hl)',{fill:1})},'▥');
+add('cyl','Cylinder','E',8,l=>{const r=7*R(1,3),h=R(2,[8,10,14,20,28,35][l-1]);const v=pi*r*r*h;return mk(`Volume of cylinder r=${r}, h=${h} (π=22/7) = ?`,v,[2*pi*r*h,pi*r*r,3*v,v+h],[`V = πr²h`,`22/7 × ${r*r} × ${h} = ${F(v)}`],'V = πr²h',{fill:1})},'⌭');
+add('cone','Cone','E',9,l=>{const r=7*R(1,3),h=3*R(1,[3,4,5,6,8,10][l-1]);const v=pi*r*r*h/3;return mk(`Volume of cone r=${r}, h=${h} (π=22/7) = ?`,v,[pi*r*r*h,pi*r*h/3,2*v,v+h],[`V = ⅓πr²h`,`⅓ × 22/7 × ${r*r} × ${h} = ${F(v)}`],'V = ⅓πr²h',{fill:1})},'▲');
+add('sph','Sphere','E',9,l=>{const r=7*R(1,[1,2,3,3,4,5][l-1]);const v=4/3*pi*r**3;return mk(`Volume of sphere radius ${r} (π=22/7) = ?`,v,[4*pi*r*r,pi*r**3,2/3*pi*r**3,v+r],[`V = 4/3 πr³`,`4/3 × 22/7 × ${r**3} = ${F(v)}`],'V = 4/3 πr³',{fill:1})},'●');
+add('hemi','Hemisphere','E',9,l=>{const r=7*R(1,[1,2,3,3,4,5][l-1]);const v=3*pi*r*r;return mk(`Total surface area of a solid hemisphere r=${r} (π=22/7) = ?`,v,[2*pi*r*r,4*pi*r*r,pi*r*r,v+r],[`TSA = 3πr²`,`3 × 22/7 × ${r*r} = ${F(v)}`],'TSA = 3πr²',{fill:1})},'◖');
+// ===== part 3: trig, stats, advanced, mental =====
+const TR={sin:{30:'1/2',45:'√2/2',60:'√3/2',0:'0',90:'1'},cos:{30:'√3/2',45:'√2/2',60:'1/2',0:'1',90:'0'},tan:{30:'1/√3',45:'1',60:'√3',0:'0'}};
+const allv=['0','1/2','√2/2','√3/2','1','1/√3','√3'];
+add('trat','Trigonometric Ratios','F',10,l=>{const f=P(['sin','cos','tan']);const as=Object.keys(TR[f]).filter(a=>l>2||(a!=='0'&&a!=='90'));const a=P(as);const ans=TR[f][a];
+  return mk(`${f} ${a}° = ?`,ans,allv.filter(v=>v!==ans),[`Use the standard-angle table.`,`${f} ${a}° = ${ans}`],'Standard angle values',{str:1})},'sin');
+add('tid','Trigonometric Identities','F',10,l=>{const k=R(0,2);
+  if(k===0)return mk(`sin²θ + cos²θ = ?`,1,[0,2,'tanθ'],[`Fundamental Pythagorean identity.`],'sin²θ + cos²θ = 1',{str:1});
+  if(k===1)return mk(`1 + tan²θ = ?`,'sec²θ',['cosec²θ','cot²θ','sin²θ','1'],[`Divide sin²+cos²=1 by cos²θ.`],'1 + tan²θ = sec²θ',{str:1});
+  return mk(`1 + cot²θ = ?`,'cosec²θ',['sec²θ','tan²θ','cos²θ','1'],[`Divide sin²+cos²=1 by sin²θ.`],'1 + cot²θ = cosec²θ',{str:1})},'≡');
+add('hd','Heights and Distances','F',10,l=>{const d=R(1,[5,8,10,15,20,30][l-1])*3;const a=P([30,45,60]);
+  const h=a===45?d:a===30?d/Math.sqrt(3):d*Math.sqrt(3);const hv=Math.round(h*100)/100;
+  return mk(`From ${d} m away the angle of elevation of a tower's top is ${a}°. Tower height (m, 2 dp)?`,hv,[Math.round(d*Math.sin(a*Math.PI/180)*100)/100,d*2,Math.round(d/Math.tan(a*Math.PI/180)*(a===45?2:1)*100)/100,d+5],[`tan ${a}° = h/${d}`,`h = ${d} × tan ${a}° = ${hv}`],'tan θ = height / distance',{fill:1})},'🗼');
+add('itrig','Inverse Trigonometric Functions','F',12,l=>{const f=P([['sin⁻¹(1/2)',30],['cos⁻¹(1/2)',60],['tan⁻¹(1)',45],['sin⁻¹(1)',90],['cos⁻¹(0)',90],['tan⁻¹(√3)',60],['sin⁻¹(√3/2)',60],['cos⁻¹(√3/2)',30]]);
+  return mk(`${f[0]} = ? (degrees)`,f[1],[f[1]+15,180-f[1],90-f[1]||45,f[1]*2],[`Principal value from the standard table.`],'Principal value branches',{fill:1})},'⁻¹');
+// ---- G
+const L=(n,m)=>Array.from({length:n},()=>R(1,m));
+add('data','Data Handling','G',4,l=>{const a=L(5,[9,20,50,99,99,99][l-1]);const s=a.reduce((x,y)=>x+y);return mk(`Total of the data ${a.join(', ')} = ?`,s,[s+5,s-5,s+10],[`Add all observations.`],'Σx',{fill:1})},'📋');
+add('mean','Mean','G',6,l=>{const n=R(4,7),m=R(3,[9,20,50,99,150,200][l-1]);const k=R(m,m+10);const a=L(n-1,m*2);const t=k*n-a.reduce((x,y)=>x+y);if(t<1)return T.mean.f(l);a.push(t);
+  return mk(`Mean of ${SH(a).join(', ')} = ?`,k,[k+1,k-1,k+2,Math.max(...a)],[`Sum = ${k*n}`,`Mean = ${k*n} ÷ ${n} = ${k}`],'Mean = Σx / n',{fill:1})},'μ');
+add('median','Median','G',6,l=>{const n=P([5,7,9]);const a=SH([...new Set(L(n*3,[20,40,60,99,99,99][l-1]))]).slice(0,n);if(a.length<n)return T.median.f(l);const s=a.slice().sort((x,y)=>x-y);
+  return mk(`Median of ${a.join(', ')} = ?`,s[(n-1)/2],[s[(n-1)/2+1],s[(n-1)/2-1],a[0]===s[(n-1)/2]?s[0]:a[0],s[n-1]],[`Sorted: ${s.join(', ')}`,`Middle value = ${s[(n-1)/2]}`],'Middle value of sorted data',{fill:1})},'M̃');
+add('mode','Mode','G',6,l=>{const m=R(2,[9,20,40,60,99,99][l-1]);const a=SH([m,m,m,...L(4,[9,20,40,60,99,99][l-1]).map((x,i)=>x===m?x+1+i:x)]);const cnt={};a.forEach(x=>cnt[x]=(cnt[x]||0)+1);const mo=+Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0];
+  return mk(`Mode of ${a.join(', ')} = ?`,mo,[a.find(x=>x!==mo)??mo+1,Math.max(...a)+1,Math.min(...a)-1],[`Mode = most frequent value`,`${mo} appears ${cnt[mo]} times`],'Mode = most frequent',{fill:1})},'Mo');
+add('range','Range','G',6,l=>{const a=L(6,[20,40,60,99,150,200][l-1]);const r=Math.max(...a)-Math.min(...a);return mk(`Range of ${a.join(', ')} = ?`,r,[Math.max(...a),r+1,r-1,Math.max(...a)+Math.min(...a)],[`Max = ${Math.max(...a)}, Min = ${Math.min(...a)}`,`Range = ${r}`],'Range = Max − Min',{fill:1})},'↔');
+add('bar','Bar Graphs','G',5,l=>{const nm=['Mon','Tue','Wed','Thu'];const v=nm.map(()=>R(2,[9,20,40,60,99,99][l-1]));const i=R(0,3),j=(i+R(1,3))%4;
+  return mk(`Books sold: ${nm.map((n,k)=>`${n} ${v[k]}`).join(', ')}. How many more on ${nm[i]} than ${nm[j]}?`,v[i]-v[j],[v[i]+v[j],v[j]-v[i]+1,v[i]],[`Read the bars: ${v[i]} and ${v[j]}`,`${v[i]} − ${v[j]} = ${v[i]-v[j]}`],'Difference of bar heights',{fill:1})},'📊');
+add('hist','Histograms','G',9,l=>{const f=L(4,[9,15,20,30,40,60][l-1]);const t=f.reduce((x,y)=>x+y);const cl=['0–10','10–20','20–30','30–40'];const mx=f.indexOf(Math.max(...f));
+  return mk(`Class frequencies: ${cl.map((c,i)=>c+': '+f[i]).join(', ')}. Total observations?`,t,[t+4,Math.max(...f),t-1],[`Add all frequencies.`,`Total = ${t}`],'Σf = N',{fill:1})},'▮');
+add('prob','Probability','G',9,l=>{const r=R(2,[5,8,10,15,20,30][l-1]),b=R(2,[5,8,10,15,20,30][l-1]);const t=r+b;
+  return mk(`A bag has ${r} red and ${b} blue balls. P(red) = ?`,frac(r,t),[frac(b,t),frac(r,b),frac(r+1,t),frac(t-r+1,t)],[`P = favourable / total`,`${r}/${t} = ${frac(r,t)}`],'P(E) = favourable / total',{str:1})},'🎲');
+add('rexp','Random Experiments','G',9,l=>{const k=P([['A fair die is rolled. How many outcomes are in the sample space?',6,[3,12,36]],['Two coins are tossed. Number of outcomes?',4,[2,3,8]],['A die is rolled twice. Number of outcomes?',36,[12,6,18]],['Three coins are tossed. Number of outcomes?',8,[6,3,9]],['A card is drawn from a standard deck. Outcomes?',52,[13,26,54]]]);
+  return mk(k[0],k[1],k[2],['Count every possible outcome.'],'n(S) = number of outcomes',{fill:1})},'🪙');
+// ---- H
+add('sets','Sets','H',11,l=>{const a=R(10,[20,30,40,60,90,150][l-1]),b=R(10,[20,30,40,60,90,150][l-1]),c=R(1,Math.min(a,b)-1);
+  return mk(`n(A) = ${a}, n(B) = ${b}, n(A∩B) = ${c}. n(A∪B) = ?`,a+b-c,[a+b,a+b+c,a-c,Math.abs(a-b)],[`n(A∪B) = n(A)+n(B)−n(A∩B)`,`${a}+${b}−${c} = ${a+b-c}`],'n(A∪B) = n(A)+n(B)−n(A∩B)',{fill:1})},'∪');
+add('func','Relations and Functions','H',11,l=>{const a=R(2,9),b=R(-9,9),x=R(-9,9)+l;const v=a*x+b;return mk(`f(x) = ${a}x ${sg(b)}. f(${x}) = ?`,v,[v+a,a*(x+b),x+b,v-b*2],[`Substitute x = ${x}.`,`${a}(${x}) ${sg(b)} = ${v}`],'f(a): substitute',{fill:1})},'ƒ');
+add('lim','Limits','H',11,l=>{const a=R(1,5),k=R(1,[3,4,5,6,8,9][l-1]);const f=P([0,1]);
+  if(f===0)return mk(`lim x→${a} (x² − ${a*a})/(x − ${a}) = ?`,2*a,[a,a*a,0,2*a+1],[`Factor: (x−${a})(x+${a})/(x−${a}) = x + ${a}`,`At x = ${a}: ${2*a}`],'a²−b² = (a−b)(a+b)',{fill:1});
+  return mk(`lim x→${k} (x² + ${a}x) = ?`,k*k+a*k,[k*k,a*k,k+a,k*k+a*k+1],[`Direct substitution.`,`${k}² + ${a}×${k} = ${k*k+a*k}`],'Direct substitution',{fill:1})},'lim');
+add('cont','Continuity','H',12,l=>{const a=R(2,[5,8,10,12,15,20][l-1]),b=R(1,9);return mk(`f(x) = ${a}x + ${b} for x≠2, f(2)=k. Value of k making f continuous at 2?`,2*a+b,[a+b,2*a,2*a+b+1,a*b],[`Continuity: k = lim x→2 f(x)`,`${a}(2)+${b} = ${2*a+b}`],'lim f(x) = f(a)',{fill:1})},'⌇');
+add('diff','Differentiation','H',11,l=>{const a=R(2,9),n=R(2,[3,4,5,6,7,8][l-1]),x=R(1,3);const v=a*n*x**(n-1);
+  return mk(`If y = ${a}x^${n}, find dy/dx at x = ${x}.`,v,[a*x**n,a*n*x**n,(n-1)*a*x**(n-1),v+a],[`dy/dx = ${a*n}x^${n-1}`,`At x=${x}: ${v}`],'d/dx (xⁿ) = n xⁿ⁻¹',{fill:1})},'d/dx');
+add('integ','Integration','H',12,l=>{const n=R(1,[3,4,5,6,7,8][l-1]),a=n+1,lo=1,hi=R(2,3);const k=R(1,5);const v=k*(hi**a-lo**a)/a;if(!Number.isInteger(v*100))return T.integ.f(l);
+  return mk(`∫ from 1 to ${hi} of ${k*a}x^${n} dx = ?`,k*(hi**a-1),[k*hi**a,k*a*hi**n,k*(hi**a+1)],[`∫ ${k*a}xⁿ dx = ${k}x^${a}`,`${k}(${hi**a} − 1) = ${k*(hi**a-1)}`],'∫xⁿ dx = xⁿ⁺¹/(n+1)',{fill:1})},'∫');
+add('mat','Matrices','H',12,l=>{const m=[5,9,15,20,30,50][l-1];const a=R(1,m),b=R(1,m),c=R(1,m),d=R(1,m),e=R(1,m),f=R(1,m);return mk(`A = [${a} ${b}] and B = [${c} ${d}] are 1×2 matrices. The first element of A + B is?`,a+c,[a+d,b+c,a*c,a+c+1],[`Add corresponding elements.`,`${a} + ${c} = ${a+c}`],'(A+B)ᵢⱼ = Aᵢⱼ + Bᵢⱼ',{fill:1})},'⊞');
+add('det','Determinants','H',12,l=>{const m=[5,9,12,15,20,30][l-1];const a=R(1,m),b=R(1,m),c=R(1,m),d=R(1,m);return mk(`|${a} ${b}; ${c} ${d}| (rows separated by ;) = ?`,a*d-b*c,[a*d+b*c,a*c-b*d,b*c-a*d+1,a*b-c*d],[`det = ad − bc`,`${a}×${d} − ${b}×${c} = ${a*d-b*c}`],'|A| = ad − bc',{fill:1})},'|A|');
+add('vec','Vectors','H',12,l=>{const m=[5,9,12,15,20,30][l-1];const a=R(1,m),b=R(1,m),c=R(1,m),d=R(1,m);return mk(`Dot product of (${a}, ${b}) and (${c}, ${d}) = ?`,a*c+b*d,[a*d+b*c,a+c+b+d,a*c-b*d,a*c*b*d],[`a·b = a₁b₁ + a₂b₂`,`${a*c} + ${b*d} = ${a*c+b*d}`],'a·b = a₁b₁ + a₂b₂',{fill:1})},'→');
+add('d3g','Three-Dimensional Geometry','H',12,l=>{const t=P([[2,3,6,7],[1,2,2,3],[4,4,2,6],[2,6,9,11],[3,4,12,13]]);const k=R(1,3);const [x,y,z,r]=t.map(v=>v*k);
+  return mk(`Distance of the point (${x}, ${y}, ${z}) from the origin = ?`,r,[x+y+z,r+1,r-1,x*y*z],[`d = √(x²+y²+z²)`,`√(${x*x}+${y*y}+${z*z}) = √${r*r} = ${r}`],'d = √(x²+y²+z²)',{fill:1})},'⟁');
+const fact=n=>n<2?1:n*fact(n-1);
+add('pnc','Permutations and Combinations','H',11,l=>{const n=R(4,[6,7,8,9,10,12][l-1]),r=R(2,Math.min(4,n-1));const k=P([0,1]);const p=fact(n)/fact(n-r),c=p/fact(r);
+  return k?mk(`ⁿCᵣ with n=${n}, r=${r}: ${n}C${r} = ?`,c,[p,c+n,c*2,n*r],[`C = n! / (r!(n−r)!)`,`= ${c}`],'ⁿCᵣ = n!/(r!(n−r)!)',{fill:1}):mk(`${n}P${r} = ?`,p,[c,p+n,p*2,n*r],[`P = n!/(n−r)!`,`= ${p}`],'ⁿPᵣ = n!/(n−r)!',{fill:1})},'nCr');
+add('binom','Binomial Theorem','H',11,l=>{const n=R(3,[4,5,6,7,8,9][l-1]),a=R(1,3);const k=R(1,n-1);const c=fact(n)/(fact(k)*fact(n-k));
+  return mk(`Coefficient of x^${k} in (1 + x)^${n} = ?`,c,[c+n,n*k,fact(n),c-1],[`General term: ⁿCₖ xᵏ`,`${n}C${k} = ${c}`],'(1+x)ⁿ = Σ ⁿCₖ xᵏ',{fill:1})},'(a+b)ⁿ');
+// ---- I Mental
+add('mental','Mental Calculation','I',2,l=>{const a=R(2,[9,19,49,99,99,99][l-1]);const k=P([0,1,2]);
+  if(k===0)return mk(`${a} × 9 = ?`,a*9,[a*10+a,a*8,a*9+9],[`${a} × 10 − ${a} = ${a*9}`],'×9 = ×10 − itself',{fill:1});
+  if(k===1)return mk(`${a} × 11 = ?`,a*11,[a*10,a*12,a*11+10],[`${a} × 10 + ${a} = ${a*11}`],'×11 = ×10 + itself',{fill:1});
+  return mk(`${a}² = ?`,a*a,[a*a+a,a*(a-1),a*2,a*a-a+1],[`Multiply ${a} × ${a}`],'n × n',{fill:1})},'🧠');
+add('puzzle','Number Puzzles','I',3,l=>{const a=R(2,[9,12,20,30,50,99][l-1]),b=R(2,9);return mk(`I think of a number, multiply it by ${b}, add ${a} and get ${a+b*(a+3)}. My number?`,a+3,[a+b,a+2,a+4,b+3],[`(${a+b*(a+3)} − ${a}) ÷ ${b} = ${a+3}`],'Work backwards',{fill:1})},'🧩');
+add('missing','Missing Numbers','I',2,l=>{const a=R(1,[9,20,40,60,99,99][l-1]),b=R(1,[9,20,40,60,99,99][l-1]);const k=P([0,1]);
+  return k?mk(`${a} + ? = ${a+b}`,b,[b+1,b-1,a,b+2],[`${a+b} − ${a} = ${b}`],'Inverse operation',{fill:1}):mk(`? − ${a} = ${b}`,a+b,[b-a,a+b+1,a,a+b-1],[`${b} + ${a} = ${a+b}`],'Inverse operation',{fill:1})},'？');
+add('pattern','Number Patterns','I',3,l=>{const a=R(1,9),d=R(2,[5,7,9,12,15,20][l-1]);const m=l>3?R(2,3):1;const s=[0,1,2,3,4].map(i=>m===1?a+i*d:a*Math.pow(m,i));const nx=m===1?a+5*d:a*Math.pow(m,5);
+  return mk(`${s.join(', ')}, ?`,nx,[nx+m,nx-1,nx+d,s[4]*2+1],[m===1?`Add ${d} each time.`:`Multiply by ${m} each time.`,`Next = ${nx}`],'Find the rule',{fill:1})},'🔢');
+add('logic','Logical Reasoning','I',4,l=>{const n=R(3,[5,6,7,8,9,10][l-1]);return mk(`If ${n} cats catch ${n} mice in ${n} minutes, how many cats catch 100 mice in 100 minutes?`,n,[100,n*2,1,n+1],[`Each cat catches 1 mouse per ${n} minutes.`,`So ${n} cats still do it.`],'Rate reasoning',{fill:1})},'🔍');
+add('riddle','Mathematical Riddles','I',4,l=>{const k=P([['I am a two-digit number whose digits sum to 9 and I am the smallest such multiple of 9. I am',18,[27,9,36]],['How many sides do 3 triangles have in total?',9,[6,3,12]],['What comes next: 1, 1, 2, 3, 5, 8, ?',13,[11,12,15]],['A dozen dozen equals',144,[24,122,156]],['The smallest prime number is',2,[1,3,0]],['How many zeros in one thousand?',3,[2,4,5]],['Half of 2 + 2 is',3,[1,2,4]]]);
+  return mk(k[0],k[1],k[2],['Think it through step by step.'],'Lateral thinking',{fill:1})},'❓');
+add('quick','Quick Calculation','I',2,l=>{const a=R(10,[30,60,99,150,300,500][l-1]),b=R(10,[30,60,99,150,300,500][l-1]);return mk(`${a} + ${b} = ?`,a+b,[a+b+10,a+b-10,a+b+1,a+b-1],[`${a} + ${b} = ${a+b}`],'Round and adjust',{fill:1})},'⚡');
+add('memory','Memory Challenges','I',2,l=>{const n=l+2;let s='';for(let i=0;i<n;i++)s+=R(1,9);const sm=[...s].reduce((x,y)=>x+ +y,0);return mk(`Memorise the digits ${s}. What is their sum?`,sm,[sm+1,sm-1,sm+2,sm+3],[`Add digits: ${[...s].join(' + ')} = ${sm}`],'Memorise and add',{fill:1})},'🧿');
+add('nseries','Numerical Series','I',5,l=>{const a=R(1,9),k=P([0,1,2]);let s,nx,r;
+  if(k===0){s=[1,2,3,4,5].map(i=>i*i+a);nx=36+a;r='Squares plus '+a}else if(k===1){s=[1,2,3,4,5].map(i=>i*(i+1)+a);nx=42+a;r='n(n+1) plus '+a}else{s=[1,2,3,4,5].map(i=>2**i+a);nx=64+a;r='Powers of 2 plus '+a}
+  return mk(`${s.join(', ')}, ?`,nx,[nx+1,nx-2,nx+a,nx+10],[`Rule: ${r}`],'Identify the rule',{fill:1})},'∿');
+
+// ===== API =====
+const TOPIC_IDS=Object.keys(T);
+function classLevel(c){return c==='1-5'?1:+c}
+function topicsFor(cls){const c=classLevel(cls);return TOPIC_IDS.filter(id=>T[id].c<=(c===1?5:c))}
+function make(id,level,cls,fmt){
+  const t=T[id];let q,tries=0;
+  do{q=t.f(level,cls);tries++}while((!q||!q.opts||new Set(q.opts).size<4)&&tries<20);
+  q.topic=id;q.level=level;q.type='mcq';
+  let f=fmt||(Math.random()<0.7?'mcq':P(['tf','fill','tf']));
+  if(f==='fill'&&q.fill)q.type='fill';
+  else if(f==='tf'&&q.num||f==='tf'&&q.opts.length===4){
+    // True/False: assert a candidate answer
+    const truth=Math.random()<0.5;const cand=truth?q.ans:q.opts.find(o=>o!==q.ans);
+    q.q=/= \?$/.test(q.q)?q.q.replace(/\?$/,cand+'.  True or False?'):q.q.replace(/\??$/,'')+'.  Proposed answer: '+cand+'.  True or False?';
+    q.type='tf';q.opts=['True','False'];q.ans=truth?'True':'False';
+  }
+  return q;
+}
+const MATCH=[['Area of circle','πr²'],['Perimeter of square','4a'],['Volume of cube','a³'],['Area of triangle','½bh'],['Pythagoras','a²+b²=c²'],['Sum of AP','n/2[2a+(n−1)d]'],['Simple interest','PRT/100'],['Mean','Σx/n'],['Volume of sphere','4/3πr³'],['Quadratic formula','(−b±√D)/2a']];
+function makeMatch(){const p=SH(MATCH).slice(0,4);return {type:'match',q:'Match the following',pairs:p,steps:p.map(x=>x[0]+' → '+x[1]),formula:'Formula matching',topic:'mixed',level:3}}
+// ===== MATHVERSE app part 1: state, audio, fx, helpers =====
+const $=s=>document.querySelector(s);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const defaults=()=>({name:'Math Explorer',avatar:'🦊',frame:0,acc:'',skin:'',cls:'6',board:'CBSE',groups:'ABCDEFGHI',coins:60,xp:0,lvl:1,streak:0,lastDay:'',
+ st:{att:0,cor:0,time:0},tp:{},best:{},ach:{},own:['🦊','🐼','skin:'],hist:[],days:{},daily:'',flags:{},
+ set:{sound:true,music:false,vol:.6,dark:false,anim:'full',reduce:false,lang:'en',privacy:true}});
+let S=(()=>{try{const j=localStorage.getItem('mathverse1');if(j){const o=JSON.parse(j),d=defaults();return Object.assign(d,o,{set:Object.assign(d.set,o.set||{})})}}catch(e){}return defaults()})();
+let saveOK=true;function save(){try{localStorage.setItem('mathverse1',JSON.stringify(S))}catch(e){saveOK=false}}
+const LANG={en:{home:'Home',topics:'Topics',play:'Play',ranks:'Ranks',me:'Me',hi:'Hello',cont:'Continue Learning'},hi:{home:'होम',topics:'विषय',play:'खेलें',ranks:'रैंक',me:'मैं',hi:'नमस्ते',cont:'सीखना जारी रखें'}};
+const tr=k=>(LANG[S.set.lang]||LANG.en)[k]||LANG.en[k]||k;
+const xpNeed=l=>80+l*40;
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+// ---- audio
+let AC=null,musicT=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC}
+function tone(f,d=.15,type='sine',v=.2,when=0){if(!S.set.sound)return;const c=ac();if(!c)return;try{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;const t=c.currentTime+when;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*S.set.vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const SFX={click:()=>tone(660,.07,'triangle',.15),ok:()=>{tone(660,.12);tone(880,.18,'sine',.2,.1);tone(1320,.2,'sine',.15,.2)},bad:()=>{tone(220,.25,'sawtooth',.1);tone(170,.3,'sawtooth',.08,.12)},lvl:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.2,i*.1)),ach:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,.3,'sine',.18,i*.12)),done:()=>[523,659,784].forEach((f,i)=>tone(f,.3,'triangle',.18,i*.12)),win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.2,i*.1)),lose:()=>[392,330,262].forEach((f,i)=>tone(f,.35,'sine',.18,i*.15))};
+function sfx(n){try{SFX[n]()}catch(e){}}
+function music(){clearInterval(musicT);musicT=null;if(!S.set.music||!ac())return;const sc=[523,587,659,784,880,784,659,587];let i=0;musicT=setInterval(()=>{if(!S.set.music)return;const old=S.set.sound;S.set.sound=true;tone(sc[i%8]*.5,.9,'sine',.05);if(i%4===0)tone(sc[(i*3)%8]*.25,1.4,'triangle',.05);S.set.sound=old;i++},700)}
+// ---- background + fx canvases
+const bg=$('#bg'),fx=$('#fx'),bc=bg.getContext('2d'),fc=fx.getContext('2d');let W=0,H=0,calm=false,items=[],parts=[],raf=0,mx=0,my=0;
+const SYM=['π','√','+','−','×','÷','∑','∞','%','=','△','∠'];
+function size(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;[bg,fx].forEach(c=>{c.width=W*r;c.height=H*r});bc.setTransform(r,0,0,r,0,0);fc.setTransform(r,0,0,r,0,0);seed()}
+function seed(){const lvl=S.set.reduce?'off':S.set.anim;const n=lvl==='off'?0:lvl==='light'?12:Math.min(34,Math.round(W/38));items=Array.from({length:n},(_,i)=>({k:i%4,x:Math.random()*W,y:Math.random()*H,s:14+Math.random()*26,v:.15+Math.random()*.35,a:Math.random()*6.28,r:(Math.random()-.5)*.01,c:['#7d5cf0','#ff7ab0','#34c9a0','#5aa9ff','#ffc94d'][i%5],t:SYM[i%SYM.length],z:.3+Math.random()*.7}))}
+function drawBG(){bc.clearRect(0,0,W,H);const al=calm?.12:.28;for(const o of items){o.y-=o.v;o.a+=o.r;o.x+=Math.sin(o.y/60+o.s)*.2;if(o.y<-40){o.y=H+40;o.x=Math.random()*W}
+ const px=o.x+(mx-W/2)*.02*o.z,py=o.y+(my-H/2)*.02*o.z;bc.save();bc.translate(px,py);bc.rotate(o.a);bc.globalAlpha=al*(.6+o.z*.5);bc.fillStyle=o.c;
+ if(o.k===0){bc.font=`800 ${o.s*1.4}px Baloo 2,sans-serif`;bc.fillText(o.t,0,0)}
+ else if(o.k===1){bc.beginPath();for(let i=0;i<10;i++){const r=i%2?o.s*.22:o.s*.55,a=i*Math.PI/5;bc.lineTo(Math.cos(a)*r,Math.sin(a)*r)}bc.fill()}
+ else if(o.k===2){const g=bc.createRadialGradient(0,0,0,0,0,o.s*1.6);g.addColorStop(0,o.c);g.addColorStop(1,'transparent');bc.fillStyle=g;bc.fillRect(-o.s*2,-o.s*2,o.s*4,o.s*4)}
+ else{bc.strokeStyle=o.c;bc.lineWidth=2;bc.beginPath();if(o.s>26)bc.rect(-o.s/2,-o.s/2,o.s,o.s);else{bc.moveTo(0,-o.s/2);bc.lineTo(o.s/2,o.s/2);bc.lineTo(-o.s/2,o.s/2);bc.closePath()}bc.stroke()}bc.restore()}}
+function drawFX(){fc.clearRect(0,0,W,H);for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life--;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.a+=p.rot;if(p.life<=0||p.y>H+30){parts.splice(i,1);continue}fc.save();fc.translate(p.x,p.y);fc.rotate(p.a);fc.globalAlpha=Math.min(1,p.life/25);fc.fillStyle=p.c;if(p.st){fc.font=`${p.s*2}px sans-serif`;fc.fillText('✦',0,0)}else fc.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);fc.restore()}}
+function loop(){if(document.hidden){raf=requestAnimationFrame(loop);return}if(items.length)drawBG();else bc.clearRect(0,0,W,H);if(parts.length||fx._d){drawFX();fx._d=parts.length>0}raf=requestAnimationFrame(loop)}
+function animOK(){return !S.set.reduce&&S.set.anim!=='off'}
+function confetti(n=140){if(!animOK())return;const cs=['#7d5cf0','#ff7ab0','#34c9a0','#5aa9ff','#ffc94d','#fff'];for(let i=0;i<n;i++)parts.push({x:W/2+(Math.random()-.5)*W*.4,y:H*.35,vx:(Math.random()-.5)*12,vy:-Math.random()*13-3,g:.3,s:6+Math.random()*7,c:cs[i%6],life:110+Math.random()*60,a:0,rot:(Math.random()-.5)*.4});fx._d=true}
+function sparkle(el,n=18,col){if(!animOK()||!el)return;const r=el.getBoundingClientRect(),cs=col?[col,'#fff']:['#ffc94d','#fff','#ff7ab0','#5ee0b5'];for(let i=0;i<n;i++){const a=Math.random()*6.28,v=2+Math.random()*4;parts.push({x:r.left+r.width/2,y:r.top+r.height/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,g:.08,s:5+Math.random()*5,c:cs[i%cs.length],life:45+Math.random()*25,a:0,rot:.1,st:1})}fx._d=true}
+addEventListener('resize',size);addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},{passive:true});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn,.opt,.pill');if(!b)return;const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';const d=Math.max(r.width,r.height);s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),650);ac();if(AC&&AC.state==='suspended')AC.resume()});
+document.addEventListener('pointermove',e=>{const t=e.target.closest('.tile');if(!t||!animOK())return;const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.transform=`perspective(600px) rotateY(${x*8}deg) rotateX(${-y*8}deg) translateY(-4px)`});
+document.addEventListener('pointerout',e=>{const t=e.target.closest&&e.target.closest('.tile');if(t)t.style.transform=''});
+// ---- UI helpers
+function toast(m){const d=document.createElement('div');d.className='toast glass';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3700)}
+function modal(html,cb){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="glass">${html}</div>`;document.body.appendChild(m);m.close=()=>m.remove();m.addEventListener('click',e=>{if(e.target===m&&!m.dataset.lock)m.remove()});if(cb)cb(m);return m}
+function avHTML(av=S.avatar,fr=S.frame,acc=S.acc,sm){return `<div class="av ${sm?'sm':''} ${fr?'f'+fr:''}">${av}${acc&&!sm?`<span class="acc">${acc}</span>`:''}</div>`}
+function animNum(el,to,dur=900){if(!el)return;if(!animOK()){el.textContent=to;return}const f=+el.dataset.v||0,t0=performance.now();el.dataset.v=to;(function s(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=Math.round(f+(to-f)*e);if(p<1)requestAnimationFrame(s)})(t0)}
+// ---- progress logic
+function addXP(n){S.xp+=n;let up=false;while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;up=true;S.coins+=25}return up}
+function levelUpModal(){sfx('lvl');confetti(200);modal(`<span class="big">🚀</span><h2>Level ${S.lvl}!</h2><p>You gained +25 coins. Keep going!</p><button class="btn" onclick="this.closest('.modal').close()">Awesome</button>`)}
+function tp(id){return S.tp[id]||(S.tp[id]={att:0,cor:0,rec:{},done:{}})}
+function unlocked(id,l){return l===1||!!tp(id).done[l-1]}
+function recordQ(id,l,ok){const t=tp(id);t.att++;if(ok)t.cor++;const r=t.rec[l]||(t.rec[l]=[]);r.push(ok?1:0);if(r.length>10)r.shift();if(r.length>=10&&r.reduce((a,b)=>a+b,0)>=8&&!t.done[l]){t.done[l]=1;if(l<6)toast(`Level ${l+1} unlocked in ${T[id].n}!`);else{toast(`Master level complete: ${T[id].n}!`);sfx('ach')}}}
+function pool(){const c=topicsFor(S.cls).filter(id=>S.groups.includes(T[id].g));return c.length?c:topicsFor(S.cls)}
+function touchStreak(){const d=today();if(S.lastDay===d)return;S.streak=S.lastDay&&dayDiff(S.lastDay,d)===1?S.streak+1:1;S.lastDay=d}
+const ACH=[['first','First Victory','🏅','Finish a session with 50%+ accuracy',s=>s.flags.win],['perfect','Perfect Score','💯','100% in a session of 5+ questions',s=>s.flags.perfect],['speed','Speed Master','⚡','10 correct answers in a row, each under 6 seconds',s=>s.flags.speed],['genius','Math Genius','🧠','Reach level 10',s=>s.lvl>=10],['q100','100 Solved','🎯','Answer 100 questions correctly',s=>s.st.cor>=100],['q500','500 Solved','🏆','Answer 500 questions correctly',s=>s.st.cor>=500],['streak','Streak Master','🔥','7-day streak',s=>s.streak>=7],['expert','Topic Expert','⭐','Clear all 6 levels of one topic',s=>Object.values(s.tp).some(t=>t.done[6])],['champ','Mathematics Champion','👑','Clear Master level in 10 topics',s=>Object.values(s.tp).filter(t=>t.done[6]).length>=10]];
+function checkAch(){for(const [id,n,em,d,f] of ACH){if(!S.ach[id]&&f(S)){S.ach[id]=today();S.coins+=40;save();sfx('ach');confetti(120);modal(`<span class="big">${em}</span><h2>Achievement unlocked</h2><h3>${n}</h3><p>${d}</p><p>+40 coins</p><button class="btn" onclick="this.closest('.modal').close()">Great</button>`)}}}
+// ===== part 2: shell, home, topics, play menu, setup =====
+let view='home',vp={};
+const GR={A:['#ffd6e8','#ffb3d1'],B:['#c9e8ff','#a6d4ff'],C:['#e0d4ff','#c4b0ff'],D:['#c9f5e3','#a2ecd0'],E:['#fff0c2','#ffe08a'],F:['#ffd9c9','#ffbfa3'],G:['#d4f0ff','#b9e0ff'],H:['#ead4ff','#d2b3ff'],I:['#ffe0f3','#ffc2e6']};
+const grad=a=>`linear-gradient(135deg,${a[0]},${a[1]})`;
+const NAVS=[['home','🏠','home'],['topics','📚','topics'],['play','🎮','play'],['ranks','🏆','ranks'],['me','👤','me']];
+function go(v,p={}){view=v;vp=p;paint();scrollTo({top:0});if(S.set.sound)sfx('click')}
+function paint(){const quiz=view==='quiz';calm=quiz;const c=S.set;document.documentElement.dataset.theme=c.dark?'dark':'light';document.documentElement.dataset.skin=S.skin||'';document.body.classList.toggle('noanim',c.anim==='off'||c.reduce);
+ const need=xpNeed(S.lvl);
+ $('#app').innerHTML=`<div class="glass top"><span class="logo" onclick="go('home')">MATHVERSE</span><span class="sp"></span><span class="chip">🔥 ${S.streak}</span><span class="chip">🪙 ${S.coins}</span><span class="chip">Lv ${S.lvl}</span></div><main class="view" id="v"></main>`+(quiz?'':`<nav class="glass nav">${NAVS.map(([k,e,l])=>`<button class="${view===k||(k==='me'&&['stats','ach','shop','settings'].includes(view))?'on':''}" onclick="go('${k}')"><span>${e}</span>${tr(l)}</button>`).join('')}</nav>`);
+ const f={home:vHome,topics:vTopics,topic:vTopic,play:vPlay,setup:vSetup,quiz:vQuiz,result:vResult,ranks:vRanks,me:vMe,stats:vStats,ach:vAch,shop:vShop,settings:vSettings,battle:vBattleSetup}[view];f($('#v'))}
+function vHome(el){const need=xpNeed(S.lvl),last=Object.keys(S.tp).sort((a,b)=>tp(b).att-tp(a).att)[0]||'add';const lt=T[T[last]&&topicsFor(S.cls).includes(last)?last:'add'];
+ const d=today(),dd=S.daily===d;
+ const tiles=[['📚',tr('cont'),`${lt.n}`,GR.B,`go('topic',{id:'${lt.id}'})`],['🧮','Mathematics Topics','93 topics, 6 levels',GR.C,`go('topics')`],['🌸','Practice Mode','Unlimited, no timer',GR.A,`go('setup',{mode:'practice'})`],['⚔️','Challenge Mode','Survival: limited mistakes',GR.F,`go('setup',{mode:'survival'})`],['⏱️','Timed Quiz','Time Attack',GR.E,`go('setup',{mode:'time'})`],['🤝','Multiplayer','Same-device 1v1',GR.D,`go('battle')`],['🧠','Brain Training','Mental maths mix',GR.I,`startBrain()`],['🏅','Achievements',`${Object.keys(S.ach).length}/${ACH.length} unlocked`,GR.E,`go('ach')`],['🏆','Leaderboard','Your best runs',GR.H,`go('ranks')`],['📈','Statistics','Progress and charts',GR.G,`go('stats')`],['⚙️','Settings','Sound, theme, motion',GR.A,`go('settings')`]];
+ el.innerHTML=`<div class="glass hero">${avHTML()}<div style="flex:1;min-width:200px"><h2>${tr('hi')}, ${esc(S.name)}!</h2><div class="note">Class ${S.cls} · ${S.board}</div><div class="row" style="margin:8px 0 4px"><b>Level ${S.lvl}</b><span class="note"><span id="xpn">0</span> / ${need} XP</span></div><div class="bar"><i id="xpb"></i></div></div></div>
+ <div class="glass hero" style="background:linear-gradient(135deg,rgba(255,214,120,.55),rgba(255,160,200,.5))"><span class="big" style="font-size:2.6rem">🌟</span><div style="flex:1;min-width:180px"><h3>Daily Challenge</h3><div class="note">${dd?'Completed today. Come back tomorrow.':'10 fresh questions. +50 coins and a streak day.'}</div></div><button class="btn" ${dd?'disabled':''} onclick="startDaily()">${dd?'Done ✓':'Start'}</button></div>
+ <div class="grid w">${tiles.map(t=>`<button class="tile" style="--g:${grad(t[3])}" onclick="${t[4]}"><span class="ic">${t[0]}</span><b>${t[1]}</b><small>${t[2]}</small></button>`).join('')}</div>`;
+ setTimeout(()=>{animNum($('#xpn'),S.xp);const b=$('#xpb');if(b)b.style.width=(S.xp/need*100)+'%'},50)}
+function clsPicker(){const cl=['1-5','6','7','8','9','10','11','12'];return `<div class="row">${cl.map(c=>`<button class="pill ${S.cls===c?'on':''}" onclick="S.cls='${c}';save();paint()">${c==='1-5'?'Class 1–5':'Class '+c}</button>`).join('')}</div>`}
+function vTopics(el){const g=vp.g||'A';const ids=topicsFor(S.cls).filter(i=>T[i].g===g);
+ el.innerHTML=`<h2>Mathematics Topics</h2><p class="note">Pick your class. Topics, formulas and difficulty match it.</p>${clsPicker()}
+ <div class="row" style="margin:14px 0">${Object.keys(G).map(k=>`<button class="pill ${g===k?'on':''}" onclick="vp.g='${k}';paint()">${G[k]}</button>`).join('')}</div>
+ ${ids.length?`<div class="grid">${ids.map(i=>{const t=T[i],p=tp(i),n=Object.keys(p.done).length;return `<button class="tile" style="--g:${grad(GR[t.g])}" onclick="go('topic',{id:'${i}'})"><span class="ic">${t.ic}</span><b>${t.n}</b><small>${p.att?Math.round(p.cor/p.att*100)+'% · ':''}${n}/6 levels</small></button>`}).join('')}</div>`:`<div class="glass pad">No topics from this group are in Class ${S.cls} yet. Try a higher class.</div>`}`}
+function vTopic(el){const id=vp.id,t=T[id],p=tp(id);
+ el.innerHTML=`<div class="row"><button class="btn alt" onclick="go('topics',{g:'${t.g}'})">← Back</button><h2>${t.ic} ${t.n}</h2></div>
+ <div class="glass pad" style="margin:14px 0"><div class="note">${G[t.g]} · Class ${t.c}+ · Accuracy ${p.att?Math.round(p.cor/p.att*100):0}% over ${p.att} questions</div><p>Score 8 or more correct out of your last 10 questions at a level to unlock the next one.</p></div>
+ <div class="lvl">${['Beginner','Easy','Medium','Hard','Expert','Master'].map((n,i)=>{const l=i+1,u=unlocked(id,l),r=p.rec[l]||[];return `<button ${u?'':'disabled'} onclick="startSession({mode:'practice',topic:'${id}',level:${l},count:10})">${u?(p.done[l]?'✅':'▶'):'🔒'} ${l}. ${n}<br><small>${r.length?r.reduce((a,b)=>a+b,0)+'/'+r.length+' recent':'Not started'}</small></button>`}).join('')}</div>
+ <div class="row" style="margin-top:14px"><button class="btn" onclick="go('setup',{mode:'practice',topic:'${id}'})">Unlimited practice</button><button class="btn alt" onclick="go('setup',{mode:'time',topic:'${id}'})">Time attack</button></div>`}
+const MODES=[['practice','🌸','Practice Mode','Unlimited questions, instant feedback, full explanations',GR.A],['time','⏱️','Time Attack','Solve as many as you can: 30s, 1, 3 or 5 minutes',GR.E],['survival','🛡️','Survival Mode','3 mistakes and you are out. Difficulty climbs.',GR.F],['mixed','🎲','Mixed Mathematics','Random topics and difficulty',GR.C],['daily','🌟','Daily Challenge','Same 10 questions for everyone today',GR.D],['exam','📝','Exam Mode','Exam-style paper with a timer and final marks',GR.B],['battle','⚔️','1v1 Battle','Two players, same questions, one device',GR.I]];
+function vPlay(el){el.innerHTML=`<h2>Choose a game mode</h2><p class="note">Playing as Class ${S.cls}. Change it in Topics.</p><div class="grid w" style="margin-top:12px">${MODES.map(m=>`<button class="tile" style="--g:${grad(m[4])}" onclick="${m[0]==='daily'?'startDaily()':m[0]==='battle'?`go('battle')`:`go('setup',{mode:'${m[0]}'})`}"><span class="ic">${m[1]}</span><b>${m[2]}</b><small>${m[3]}</small></button>`).join('')}</div>`}
+function vSetup(el){const m=vp.mode,mi=MODES.find(x=>x[0]===m),o=vp.o||(vp.o={topic:vp.topic||'',level:1,time:60,count:10,lives:3});const ids=topicsFor(S.cls);
+ const showTopic=['practice','time','survival','exam'].includes(m),showLvl=['practice','time','exam'].includes(m);
+ el.innerHTML=`<div class="row"><button class="btn alt" onclick="go('play')">← Back</button><h2>${mi[1]} ${mi[2]}</h2></div><div class="glass pad" style="margin-top:14px;display:grid;gap:16px"><div class="note">${mi[3]}</div>
+ ${showTopic?`<div><h3>Topic</h3><select class="inp" id="tsel" style="font-size:1rem;text-align:left" onchange="vp.o.topic=this.value;paint()"><option value="">🎲 Mixed (all topics for Class ${S.cls})</option>${Object.keys(G).map(g=>`<optgroup label="${G[g]}">${ids.filter(i=>T[i].g===g).map(i=>`<option value="${i}" ${o.topic===i?'selected':''}>${T[i].n}</option>`).join('')}</optgroup>`).join('')}</select></div>`:''}
+ ${showLvl&&o.topic?`<div><h3>Difficulty</h3><div class="row">${['Beginner','Easy','Medium','Hard','Expert','Master'].map((n,i)=>`<button class="pill ${o.level===i+1?'on':''}" ${unlocked(o.topic,i+1)?'':'disabled'} onclick="vp.o.level=${i+1};paint()">${unlocked(o.topic,i+1)?'':'🔒 '}${n}</button>`).join('')}</div></div>`:''}
+ ${m==='time'?`<div><h3>Time</h3><div class="row">${[[30,'30 sec'],[60,'1 min'],[180,'3 min'],[300,'5 min']].map(([s,l])=>`<button class="pill ${o.time===s?'on':''}" onclick="vp.o.time=${s};paint()">${l}</button>`).join('')}</div></div>`:''}
+ ${m==='exam'?`<div><h3>Number of questions</h3><div class="row">${[5,10,20,30,50].map(n=>`<button class="pill ${o.count===n?'on':''}" onclick="vp.o.count=${n};paint()">${n}</button>`).join('')}</div><p class="note">Time allowed: ${Math.ceil(o.count*0.75)} minutes. No feedback until the end.</p></div>`:''}
+ ${m==='survival'?`<div><h3>Mistakes allowed</h3><div class="row">${[1,3,5].map(n=>`<button class="pill ${o.lives===n?'on':''}" onclick="vp.o.lives=${n};paint()">${n}</button>`).join('')}</div><p class="note">Best survival score: ${S.best.survival||0}</p></div>`:''}
+ <button class="btn" onclick="startSession({mode:'${m}',topic:vp.o.topic,level:vp.o.level,time:vp.o.time,count:vp.o.count,lives:vp.o.lives})">Start</button></div>`}
+function startBrain(){startSession({mode:'mixed',brain:true})}
+// ===== part 3: sessions, quiz, results, battle =====
+let sess=null,tmr=null;
+function seeded(str,fn){const o=Math.random;let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h>>>0;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};try{return fn()}finally{Math.random=o}}
+function startDaily(){if(S.daily===today()){toast('Today\'s challenge is already done.');return}
+ const ids=topicsFor(S.cls);const pre=seeded('mv'+today()+S.cls,()=>Array.from({length:10},(_,i)=>make(ids[R(0,ids.length-1)],Math.min(6,1+Math.floor(i/2)),S.cls,'mcq')));startSession({mode:'daily',pre,count:10})}
+function startSession(cfg){clearInterval(tmr);const m=cfg.mode;
+ if(cfg.topic&&!topicsFor(S.cls).includes(cfg.topic))cfg.topic='';
+ if(cfg.topic&&!unlocked(cfg.topic,cfg.level||1))cfg.level=1;
+ sess=Object.assign({n:0,score:0,cor:0,wrong:0,streak:0,best:0,fast:0,log:[],xp:0,coins:0,t0:Date.now(),done:false,lives:0,level:1},cfg);
+ if(m==='survival')sess.lives=cfg.lives||3;
+ if(m==='time')sess.left=cfg.time||60;
+ if(m==='exam'){sess.total=Math.ceil(cfg.count*.75)*60;sess.left=sess.total}
+ if(cfg.pre)sess.pre=cfg.pre.map(q=>Object.assign({},q,{opts:q.opts?SH(q.opts):q.opts}));
+ view='quiz';nextQ();paint();startTimer()}
+function genQ(){const s=sess,m=s.mode;if(s.pre)return s.pre[s.n];
+ if(!s.topic&&Math.random()<.08&&['practice','mixed','exam'].includes(m))return makeMatch();
+ let id=s.topic,lv=s.level||1;
+ if(!id){id=P(s.brain?topicsFor(S.cls).filter(i=>T[i].g==='I'):pool());lv=m==='survival'?Math.min(6,1+Math.floor(s.n/4)):R(1,6)}
+ else if(m==='survival')lv=Math.min(6,Math.max(s.level,1+Math.floor(s.n/4)));
+ return make(id,lv,S.cls)}
+function nextQ(){const s=sess;s.q=genQ();s.locked=false;s.retrying=false;s.hinted=false;s.qt=Date.now();s.shown=null;s.turn=0;s.bq=s.mode==='battle'?{}:null;s.ql=s.mode==='battle'?20:0}
+function startTimer(){clearInterval(tmr);const s=sess;if(!['time','exam','battle'].includes(s.mode))return;
+ tmr=setInterval(()=>{if(!sess||sess.done||document.hidden&&false)return;
+  if(s.mode==='battle'){if(s.locked)return;s.ql-=.25;updTimer(s.ql,20);if(s.ql<=0)answer('__timeout')}
+  else{s.left-=.25;updTimer(s.left,s.mode==='time'?s.time:s.total);if(s.left<=0){finish('time')}}},250)}
+function updTimer(l,t){const c=$('#tc'),n=$('#tn');if(!c)return;c.style.strokeDashoffset=String(113*(1-Math.max(0,l)/t));n.textContent=l>=60?Math.floor(l/60)+':'+String(Math.ceil(l%60)).padStart(2,'0'):Math.max(0,Math.ceil(l));c.style.stroke=l/t<.25?'#ef6f8e':'#7d5cf0'}
+function timerHTML(){const s=sess;if(!['time','exam','battle'].includes(s.mode))return '';return `<div class="timer"><svg width="54" height="54" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="rgba(125,92,240,.2)" stroke-width="4"/><circle id="tc" cx="20" cy="20" r="18" fill="none" stroke="#7d5cf0" stroke-width="4" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/></svg><span id="tn"></span></div>`}
+function vQuiz(el){const s=sess,q=s.q,B=s.mode==='battle',lab={mcq:'Multiple choice',tf:'True or false',fill:'Fill in the blank',match:'Match the following'}[q.type];
+ let ans='';
+ if(q.type==='fill')ans=`<input class="inp" id="fi" inputmode="decimal" autocomplete="off" placeholder="Type your answer" aria-label="Your answer"><button class="btn" onclick="answer($('#fi').value.trim())">Check</button>`;
+ else if(q.type==='match'){const rs=SH(q.pairs.map(p=>p[1]));ans=`<div class="match">${q.pairs.map((p,i)=>`<div class="mr"><b>${p[0]}</b><select id="m${i}" aria-label="Formula for ${p[0]}"><option value="">Choose…</option>${rs.map(r=>`<option>${r}</option>`).join('')}</select></div>`).join('')}</div><button class="btn" onclick="answer(q_match())">Check</button>`}
+ else ans=`<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}" onclick="answer(sess.q.opts[${i}],this)">${esc(o)}</button>`).join('')}</div>`;
+ const head=B?`<div class="chip">Q ${s.n+1}/${s.count}</div>${s.p.map((p,i)=>`<div class="chip" style="${i===s.turn?'outline:3px solid var(--purple)':''}">${p.av} ${esc(p.name)}: ${p.score}</div>`).join('')}`:`<div class="chip">Q ${s.n+1}${s.count?' / '+s.count:''}</div><div class="chip">⭐ ${s.score}</div>${s.streak>1?`<div class="chip">🔥 x${s.streak}</div>`:''}${s.lives?`<div class="chip">${'❤️'.repeat(Math.max(0,s.lives-s.wrong))||'💔'}</div>`:''}`;
+ const pr=s.count?s.n/s.count:s.left?1-s.left/(s.time||s.total):Math.min(1,s.n/20);
+ el.innerHTML=`<div class="qwrap"><div class="qhead">${head}<span class="sp"></span>${timerHTML()}</div><div class="bar"><i id="pb" style="width:${pr*100}%"></i></div>
+ <div class="glass qcard"><span class="qtype">${lab}${s.mode==='exam'?' · exam':''}${q.level?' · L'+q.level:''}</span><div class="qtext">${esc(q.q)}</div></div>
+ ${B?`<div class="chip" style="align-self:center">${s.p[s.turn].av} ${esc(s.p[s.turn].name)}'s turn</div>`:''}
+ <div id="ans" style="display:grid;gap:12px">${ans}</div><div id="ex"></div>
+ <div class="row" id="act"><button class="btn alt" onclick="hint()">💡 Hint</button>${s.mode==='exam'||B?'':'<button class="btn alt" onclick="skipQ()">⏭ Skip</button>'}<span class="sp"></span><button class="btn alt" onclick="quit()">${s.count||s.mode==='survival'?'Quit':'Finish'}</button></div></div>`;
+ if(s.mode==='time')updTimer(s.left,s.time);if(s.mode==='exam')updTimer(s.left,s.total);if(B)updTimer(s.ql,20);
+ const fi=$('#fi');if(fi){fi.focus();fi.addEventListener('keydown',e=>{if(e.key==='Enter')answer(fi.value.trim())})}}
+function q_match(){return sess.q.pairs.every((p,i)=>$('#m'+i).value===p[1])}
+function hint(){const q=sess.q;if(sess.hinted)return;sess.hinted=true;$('#ex').innerHTML=`<div class="glass expl">💡 <b>Formula:</b> <span class="fm">${esc(q.formula||'Think step by step')}</span><div class="note">Using a hint halves the points for this question.</div></div>`}
+function skipQ(){const s=sess;s.streak=0;s.log.push({q:s.q,given:'(skipped)',ok:false,skip:1});s.n++;if(s.count&&s.n>=s.count)return finish('done');nextQ();paint()}
+function quit(){finish('quit')}
+function answer(val,btn){const s=sess,q=s.q;if(s.locked||s.done)return;
+ let ok=false;if(val==='__timeout')ok=false;else if(q.type==='fill'){const f=parseFloat(val.replace(',','.'));if(val===''||isNaN(f)){toast('Enter a number first.');return}ok=Math.abs(f-parseFloat(q.ans))<0.011}else if(q.type==='match')ok=val===true;else ok=val===q.ans;
+ s.locked=true;const dt=(Date.now()-s.qt)/1000,B=s.mode==='battle',ex=s.mode==='exam';
+ if(btn){btn.classList.add(ok?'right':'wrong');if(!ok)document.querySelectorAll('.opt').forEach(o=>{if(o.textContent===q.ans)o.classList.add('right')})}
+ document.querySelectorAll('.opt').forEach(o=>o.disabled=true);
+ if(B)return battleAns(ok,val);
+ if(s.retrying){showEx(ok,false);return}
+ const lv=q.level||2,real=T[q.topic];let pts=0;
+ if(ok){s.streak++;s.best=Math.max(s.best,s.streak);pts=Math.round((8+lv*3+Math.min(s.streak,10)*2)*(s.hinted?.5:1));s.score+=pts;s.cor++;s.xp+=Math.ceil(pts/2);s.coins+=1;if(addXP(Math.ceil(pts/2)))s.up=true;if(dt<6){if(++s.fast>=10)S.flags.speed=1}else s.fast=0}
+ else{s.streak=0;s.wrong++;s.fast=0}
+ S.st.att++;if(ok)S.st.cor++;S.st.time+=Math.min(dt,120);const d=S.days[today()]||(S.days[today()]={q:0,c:0});d.q++;if(ok)d.c++;if(real)recordQ(q.topic,q.level,ok);
+ s.log.push({q,given:val===true?'matched':val,ok});
+ if(ok&&!ex){sfx('ok');sparkle(btn||$('.qcard'),22)}else if(!ok&&!ex)sfx('bad');
+ save();
+ if(ex){s.n++;setTimeout(()=>{if(s.done)return;if(s.n>=s.count)finish('done');else{nextQ();paint()}},250);return}
+ s.n++;showEx(ok,true,pts)}
+function showEx(ok,counted,pts){const s=sess,q=s.q;if(s.mode==='time'&&counted)setTimeout(()=>{if(!s.done&&s.q===q&&s.locked){nextQ();paint()}},ok?550:1300);const end=counted&&((s.count&&s.n>=s.count)||(s.mode==='survival'&&s.wrong>=s.lives));
+ const msg=ok?['Brilliant!','Nailed it!','Spot on!','Great work!'][s.n%4]:'Not quite. Here is how it works:';
+ $('#ex').innerHTML=`<div class="glass expl" style="border-color:${ok?'#2fbf8a':'#ef6f8e'}"><h3>${ok?'✨ ':'💭 '}${msg}${ok&&pts?` <small>+${pts} pts</small>`:''}</h3><div>Answer: <b>${esc(q.type==='match'?'see below':q.ans)}</b></div><ol>${(q.steps||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${q.formula?`<span class="fm">Formula: ${esc(q.formula)}</span>`:''}</div>`;
+ $('#act').innerHTML=`${!ok&&counted?'<button class="btn alt" onclick="retryQ()">↺ Try again</button>':''}<span class="sp"></span><button class="btn ${ok?'ok':''}" id="nx" onclick="${end?"finish('done')":'advance()'}">${end?'See results':'Next ➜'}</button>`;
+ const b=$('#nx');if(b)b.focus();$('#ex').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function advance(){const s=sess;if((s.count&&s.n>=s.count)||(s.mode==='survival'&&s.wrong>=s.lives))return finish('done');nextQ();paint()}
+function retryQ(){const s=sess;s.retrying=true;s.locked=false;s.qt=Date.now();s.q=Object.assign({},s.q,{opts:s.q.opts?SH(s.q.opts):s.q.opts});s.retryDone=true;paint();$('#ex').innerHTML='<div class="note" style="text-align:center">Practice retry: this attempt does not change your score.</div>'}
+// ---- finish and results
+function finish(why){clearInterval(tmr);const s=sess;if(!s||s.done)return;s.done=true;s.why=why;
+ const n=s.mode==='battle'?s.count:s.n,acc=s.n?s.cor/s.n:0;touchStreak();
+ let bonus=0;if(acc>=.7&&s.n>=5)bonus+=20;
+ if(s.mode==='daily'&&S.daily!==today()){S.daily=today();bonus+=50;addXP(50);s.xp+=50}
+ s.coins+=bonus;S.coins+=s.coins;
+ if(s.mode==='survival'&&s.score>(S.best.survival||0)){S.best.survival=s.score;s.newBest=true}
+ if(s.mode==='time'){const k='time'+s.time;if(s.score>(S.best[k]||0)){S.best[k]=s.score;s.newBest=true}}
+ if(s.n>=3&&acc>=.5)S.flags.win=1;if(s.n>=5&&acc===1)S.flags.perfect=1;
+ if(s.n>0)S.hist.push({d:today(),ts:Date.now(),mode:s.mode,n:s.n,c:s.cor,score:s.score,cls:S.cls,topic:s.topic||'',name:S.name,av:S.avatar});
+ if(S.hist.length>300)S.hist=S.hist.slice(-300);save();view='result';paint();
+ if(acc>=.7)confetti(110);sfx('done');
+ setTimeout(()=>{if(s.up)levelUpModal();setTimeout(checkAch,s.up?600:50)},700)}
+function vResult(el){const s=sess;if(s.mode==='battle')return vBattleRes(el);const acc=s.n?Math.round(s.cor/s.n*100):0,stars=acc>=90?3:acc>=70?2:acc>=40?1:0,wr=s.log.filter(l=>!l.ok&&!l.skip),avg=s.n?((Date.now()-s.t0)/1000/s.n).toFixed(1):0;
+ const ex=s.mode==='exam';
+ el.innerHTML=`<div class="qwrap"><div class="glass pad" style="text-align:center"><span class="big">${stars===3?'🏆':stars===2?'🌟':stars===1?'🌱':'💪'}</span><h2>${ex?'Exam result':s.why==='time'?"Time's up!":'Session complete'}</h2><div style="font-size:1.8rem;margin:6px">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+ ${ex?`<h1 style="font-size:2.6rem">${s.cor} / ${s.count} marks</h1>`:`<h1 style="font-size:2.6rem"><span id="sc">0</span> pts</h1>`}${s.newBest?'<div class="chip">🎉 New personal best</div>':''}
+ <div class="grid" style="margin:14px 0"><div class="glass stat"><b>${acc}%</b><small>Accuracy</small></div><div class="glass stat"><b>${s.cor}/${s.n}</b><small>Correct</small></div><div class="glass stat"><b>${avg}s</b><small>Avg per question</small></div><div class="glass stat"><b>🔥${s.best}</b><small>Best streak</small></div><div class="glass stat"><b>+${s.xp}</b><small>XP</small></div><div class="glass stat"><b>+${s.coins}</b><small>Coins</small></div></div>
+ <div class="row" style="justify-content:center">${wr.length?`<button class="btn" onclick="retryWrong()">↺ Retry ${wr.length} mistake${wr.length>1?'s':''}</button>`:''}<button class="btn ok" onclick="replay()">Play again</button><button class="btn alt" onclick="go('home')">Home</button></div></div>
+ <details class="glass pad" ${ex?'open':''}><summary style="font-weight:900;cursor:pointer">Review answers (${s.log.length})</summary>${s.log.map((l,i)=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${i+1}. ${esc(l.q.q)}</b><div class="note">${l.ok?'✅':'❌'} You: ${esc(l.given===undefined?'':l.given)}${l.ok?'':' · Correct: '+esc(l.q.type==='match'?'(see formulas)':l.q.ans)}</div>${l.ok?'':`<div class="note">${(l.q.steps||[]).map(esc).join(' → ')}</div>`}</div>`).join('')}</details></div>`;
+ setTimeout(()=>animNum($('#sc'),s.score,1100),80)}
+function retryWrong(){const w=sess.log.filter(l=>!l.ok&&!l.skip).map(l=>l.q);startSession({mode:'practice',pre:w,count:w.length})}
+function replay(){const s=sess;if(s.mode==='daily'){go('home');return}const c={mode:s.mode,topic:s.topic,level:s.level,time:s.time,count:s.count,lives:s.lives||s.cfgLives||3,brain:s.brain};if(s.mode==='practice'&&s.pre){go('home');return}startSession(c)}
+// ---- battle (pass-and-play, same questions, same device)
+function vBattleSetup(el){const o=vp.o||(vp.o={n2:'Player 2',a2:'🐼',cnt:10});const av=['🐼','🦄','🐯','🐸','🐙','🦁','🐨','🐧'];
+ el.innerHTML=`<div class="row"><button class="btn alt" onclick="go('play')">← Back</button><h2>⚔️ 1v1 Battle</h2></div><div class="glass pad" style="margin-top:14px;display:grid;gap:14px"><p class="note">Two real players share this device. Both answer the same questions, 20 seconds each. Pass the device after your turn. Online rooms need a game server, which this version does not have.</p><div class="row">${avHTML(S.avatar,S.frame,'',1)}<b>${esc(S.name)}</b> <span class="note">vs</span></div><input class="inp" id="n2" value="${esc(o.n2)}" maxlength="14" aria-label="Player 2 name" style="text-align:left" oninput="vp.o.n2=this.value"><div class="row">${av.map(a=>`<button class="pill ${o.a2===a?'on':''}" onclick="vp.o.a2='${a}';paint()">${a}</button>`).join('')}</div><div class="row">${[5,10,15].map(n=>`<button class="pill ${o.cnt===n?'on':''}" onclick="vp.o.cnt=${n};paint()">${n} questions</button>`).join('')}</div><button class="btn" onclick="startBattle()">Start battle</button></div>`}
+function startBattle(){const o=vp.o,ids=pool();const pre=Array.from({length:o.cnt},()=>make(P(ids),R(2,5),S.cls,'mcq'));
+ clearInterval(tmr);sess={mode:'battle',pre,count:o.cnt,n:0,score:0,cor:0,wrong:0,log:[],done:false,t0:Date.now(),p:[{name:S.name,av:S.avatar,score:0,cor:0},{name:(o.n2||'Player 2').trim()||'Player 2',av:o.a2,score:0,cor:0}],bres:[null,null],streak:0,best:0,xp:0,coins:0,level:1};
+ sess.pre=pre.map(q=>Object.assign({},q,{opts:SH(q.opts)}));view='quiz';nextQ();paint();startTimer()}
+function battleAns(ok,val){const s=sess,i=s.turn,q=s.q;const dt=(Date.now()-s.qt)/1000;let pts=0;if(ok){pts=10+Math.max(0,Math.round((20-dt)));s.p[i].score+=pts;s.p[i].cor++;sfx('ok')}else sfx('bad');s.bres[i]={ok,val,pts};
+ const nm=s.p[i].name;
+ if(i===0){setTimeout(()=>{if(s.done)return;modal(`<span class="big">📱</span><h2>Pass the device</h2><p>${esc(s.p[1].name)}, it is your turn. Same question!</p><button class="btn" id="pb2">I am ready</button>`,m=>{m.dataset.lock=1;m.querySelector('#pb2').onclick=()=>{m.close();s.turn=1;s.locked=false;s.qt=Date.now();s.ql=20;paint()}})},650)}
+ else{const r=s.bres;setTimeout(()=>{if(s.done)return;const last=s.n+1>=s.count;$('#ex').innerHTML=`<div class="glass expl"><h3>Round ${s.n+1} result</h3>${s.p.map((p,k)=>`<div>${p.av} <b>${esc(p.name)}</b>: ${r[k].ok?'✅ +'+r[k].pts:'❌ 0'}</div>`).join('')}<div style="margin-top:6px">Answer: <b>${esc(q.ans)}</b></div><ol>${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${q.formula?`<span class="fm">${esc(q.formula)}</span>`:''}</div>`;
+  $('#act').innerHTML=`<span class="sp"></span><button class="btn ok" onclick="battleNext()">${last?'Final result':'Next round ➜'}</button>`;paint_head()},600)}}
+function paint_head(){const s=sess;document.querySelectorAll('.qhead .chip').forEach((c,i)=>{if(i>0&&s.p[i-1])c.textContent=`${s.p[i-1].av} ${s.p[i-1].name}: ${s.p[i-1].score}`})}
+function battleNext(){const s=sess;s.log.push({q:s.q,ok:true});s.n++;s.bres=[null,null];if(s.n>=s.count)return finish('done');nextQ();s.turn=0;paint()}
+function vBattleRes(el){const s=sess,[a,b]=s.p,w=a.score===b.score?null:a.score>b.score?a:b;
+ el.innerHTML=`<div class="qwrap"><div class="glass pad" style="text-align:center"><span class="big">${w?'👑':'🤝'}</span><h2>${w?esc(w.name)+' wins!':'It is a draw!'}</h2><div class="row" style="justify-content:center;margin:14px 0">${[a,b].map(p=>`<div class="glass stat" style="min-width:140px">${avHTML(p.av,0,'',1)}<b>${p.score}</b><small>${esc(p.name)} · ${p.cor}/${s.count} correct</small></div>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn ok" onclick="startBattle()">Rematch</button><button class="btn alt" onclick="go('home')">Home</button></div></div></div>`;
+ if(w){confetti(160);sfx('win')}else sfx('done')}
+// ===== part 4: ranks, profile hub, stats, achievements, shop, settings, init =====
+function vRanks(el){const tab=vp.tab||'all',d=today(),wk=new Date(Date.now()-6*864e5).toISOString().slice(0,10);
+ const tabs=[['day','Daily'],['week','Weekly'],['all','All-time'],['cls','Class '+S.cls],['fr','Friends'],['gl','Global']];
+ let runs=S.hist.slice();if(tab==='day')runs=runs.filter(r=>r.d===d);else if(tab==='week')runs=runs.filter(r=>r.d>=wk);else if(tab==='cls')runs=runs.filter(r=>r.cls===S.cls);
+ runs=runs.filter(r=>r.mode!=='battle').sort((a,b)=>b.score-a.score).slice(0,10);
+ const online=tab==='fr'||tab==='gl';
+ const row=(r,i)=>`<div class="glass lb"><b style="width:28px">#${i+1}</b>${avHTML(S.avatar,S.frame,'',1)}<div style="flex:1"><b>${S.set.privacy?esc(S.name):'Player'}</b><div class="note">${r.d} · ${r.mode} · ${r.c}/${r.n} correct</div></div><b>${r.score}</b></div>`;
+ const pod=runs.length>=3?`<div class="pod"><div class="p2">🥈<br>${runs[1].score}</div><div class="p1">🥇<br><b>${runs[0].score}</b></div><div class="p3">🥉<br>${runs[2].score}</div></div>`:'';
+ el.innerHTML=`<h2>Leaderboard</h2><p class="note">Ranks your best runs on this device.</p><div class="row" style="margin:10px 0 14px">${tabs.map(([k,l])=>`<button class="pill ${tab===k?'on':''}" onclick="vp.tab='${k}';paint()">${l}</button>`).join('')}</div>
+ ${online?`<div class="glass pad"><span class="big">🌐</span><h3>Needs an online server</h3><p class="note">${tab==='fr'?'Friends':'Global'} rankings compare you with other real players, which requires accounts and a hosted server. Without one, any list here would be made up, so it stays off. Your own runs are under Daily, Weekly, All-time and Class.</p></div>`:runs.length?pod+runs.map(row).join(''):`<div class="glass pad">No runs yet for this view. Play a game to get on the board.</div>`}`}
+function vMe(el){const items=[['stats','📈','Statistics','Charts, strengths and weak spots',GR.G],['ach','🏅','Achievements',`${Object.keys(S.ach).length}/${ACH.length} unlocked`,GR.E],['shop','🛍️','Avatars & Themes','Spend coins on cosmetics',GR.A],['settings','⚙️','Settings','Sound, theme, motion, account',GR.C]];
+ el.innerHTML=`<div class="glass hero">${avHTML()}<div><h2>${esc(S.name)}</h2><div class="note">Level ${S.lvl} · Class ${S.cls} · ${S.board}</div></div></div><div class="grid w">${items.map(t=>`<button class="tile" style="--g:${grad(t[4])}" onclick="go('${t[0]}')"><span class="ic">${t[1]}</span><b>${t[2]}</b><small>${t[3]}</small></button>`).join('')}</div>`}
+function chart(vals,labels,color,max,fmt){const w=Math.max(280,vals.length*44),h=150,m=Math.max(max||1,...vals,1);
+ return `<div style="overflow-x:auto"><svg viewBox="0 0 ${w} ${h+26}" width="100%" style="min-width:${Math.min(w,320)}px;max-height:210px">${[0,.5,1].map(f=>`<line x1="0" x2="${w}" y1="${h-f*h+4}" y2="${h-f*h+4}" stroke="rgba(125,92,240,.18)"/>`).join('')}${vals.map((v,i)=>{const bw=w/vals.length,bh=v/m*h;return `<rect x="${i*bw+bw*.2}" width="${bw*.6}" y="${h+4}" height="0" rx="7" fill="${color}"><animate attributeName="height" from="0" to="${bh}" dur=".8s" begin="${i*.06}s" fill="freeze" calcMode="spline" keySplines=".2 .9 .3 1" keyTimes="0;1"/><animate attributeName="y" from="${h+4}" to="${h+4-bh}" dur=".8s" begin="${i*.06}s" fill="freeze" calcMode="spline" keySplines=".2 .9 .3 1" keyTimes="0;1"/></rect><text x="${i*bw+bw/2}" y="${h+20}" text-anchor="middle" font-size="10" fill="var(--ink2)">${labels[i]}</text>${v?`<text x="${i*bw+bw/2}" y="${h-bh}" text-anchor="middle" font-size="10" font-weight="800" fill="var(--ink)">${fmt?fmt(v):v}</text>`:''}`}).join('')}</svg></div>`}
+function vStats(el){const st=S.st,acc=st.att?Math.round(st.cor/st.att*100):0,avg=st.att?(st.time/st.att).toFixed(1):0;
+ const ids=Object.keys(S.tp).filter(i=>T[i]&&S.tp[i].att>=5).map(i=>({i,a:S.tp[i].cor/S.tp[i].att,n:S.tp[i].att})).sort((a,b)=>b.a-a.a);
+ const strong=ids.slice(0,3),weak=ids.slice().reverse().slice(0,3).filter(x=>x.a<.85);
+ const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5),k=d.toISOString().slice(0,10);return {l:['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()],v:(S.days[k]||{}).q||0,c:(S.days[k]||{}).c||0}});
+ const wks=[...Array(4)].map((_,w)=>{let q=0,c=0;for(let i=0;i<7;i++){const k=new Date(Date.now()-((3-w)*7+(6-i))*864e5).toISOString().slice(0,10);const x=S.days[k];if(x){q+=x.q;c+=x.c}}return {q,a:q?Math.round(c/q*100):0}});
+ const tl=ids.slice(0,8);
+ el.innerHTML=`<h2>Statistics</h2><div class="grid" style="margin:12px 0"><div class="glass stat"><b>${st.att}</b><small>Attempted</small></div><div class="glass stat"><b>${st.cor}</b><small>Correct</small></div><div class="glass stat"><b>${st.att-st.cor}</b><small>Incorrect</small></div><div class="glass stat"><b>${acc}%</b><small>Accuracy</small></div><div class="glass stat"><b>${avg}s</b><small>Avg solve time</small></div><div class="glass stat"><b>Lv ${S.lvl}</b><small>${S.xp} / ${xpNeed(S.lvl)} XP</small></div><div class="glass stat"><b>🔥 ${S.streak}</b><small>Daily streak</small></div></div>
+ <div class="glass pad"><h3>This week: questions per day</h3>${chart(days.map(d=>d.v),days.map(d=>d.l),'#8f6cff')}</div>
+ <div class="glass pad" style="margin-top:14px"><h3>This month: accuracy % per week</h3>${chart(wks.map(w=>w.a),['3w ago','2w ago','Last wk','This wk'],'#34c9a0',100,v=>v+'%')}<div class="note">${wks.map(w=>w.q).join(' · ')} questions</div></div>
+ <div class="glass pad" style="margin-top:14px"><h3>Topic-wise accuracy</h3>${tl.length?chart(tl.map(x=>Math.round(x.a*100)),tl.map(x=>T[x.i].n.slice(0,6)),'#ff7ab0',100,v=>v+'%'):'<p class="note">Answer at least 5 questions in a topic to see it here.</p>'}</div>
+ <div class="glass pad" style="margin-top:14px"><h3>Strongest topics</h3>${strong.length?strong.map(x=>`<div>💪 ${T[x.i].n} · ${Math.round(x.a*100)}%</div>`).join(''):'<p class="note">Not enough data yet.</p>'}<h3 style="margin-top:12px">Needs more practice</h3>${weak.length?weak.map(x=>`<div class="row">📌 ${T[x.i].n} · ${Math.round(x.a*100)}% <button class="pill" onclick="go('topic',{id:'${x.i}'})">Practise</button></div>`).join(''):'<p class="note">No weak topics. Keep it up.</p>'}</div>`}
+function vAch(el){el.innerHTML=`<h2>Achievements</h2><div class="grid" style="margin-top:12px">${ACH.map(([id,n,em,d])=>{const g=S.ach[id];return `<div class="glass badge ${g?'got':'lock'}"><span class="em">${g?em:'🔒'}</span><b>${n}</b><div class="note">${d}</div>${g?`<small>Unlocked ${g}</small>`:''}</div>`}).join('')}</div>`}
+const SHOP=[['🦊','Fox',0,'a'],['🐼','Panda',0,'a'],['🦄','Unicorn',80,'a'],['🐯','Tiger',100,'a'],['🐙','Octopus',120,'a'],['🦉','Owl',150,'a'],['🐲','Dragon',250,'a'],['🤖','Robot',300,'a'],['frame:1','Golden frame',100,'f'],['frame:2','Mint glow frame',150,'f'],['frame:3','Rainbow frame',300,'f'],['🎩','Top hat',60,'c'],['👑','Crown',200,'c'],['🎓','Grad cap',120,'c'],['🕶️','Cool shades',90,'c'],['skin:mint','Mint Garden theme',150,'s'],['skin:blush','Blush Sunset theme',150,'s'],['skin:galaxy','Night Galaxy theme',250,'s']];
+function vShop(el){const tab=vp.tab||'a',tabs=[['a','Avatars'],['f','Frames'],['c','Accessories'],['s','Themes']];
+ el.innerHTML=`<h2>Avatars & Themes</h2><p class="note">🪙 ${S.coins} coins. Earn more from quizzes, level-ups and achievements.</p><div class="row" style="margin:10px 0 14px">${tabs.map(([k,l])=>`<button class="pill ${tab===k?'on':''}" onclick="vp.tab='${k}';paint()">${l}</button>`).join('')}</div><div class="grid">${SHOP.filter(x=>x[3]===tab).map(([id,n,c,t])=>{const own=S.own.includes(id)||c===0&&t!=='s',eq=t==='a'?S.avatar===id:t==='f'?'frame:'+S.frame===id:t==='c'?S.acc===id:'skin:'+S.skin===id;
+  const prev=t==='f'?avHTML(S.avatar,+id.split(':')[1],'',1):t==='s'?`<div class="av sm" style="background:linear-gradient(135deg,${{mint:'#bff2dc,#d0edff',blush:'#ffc6dd,#f0dcff',galaxy:'#1b1446,#3a1d5c'}[id.split(':')[1]]})"></div>`:`<div class="av sm">${id}</div>`;
+  return `<div class="glass badge">${prev}<b>${n}</b><div style="margin-top:8px"><button class="btn ${eq?'alt':own?'ok':''}" onclick="buy('${id}',${c},'${t}')">${eq?'Equipped':own?'Equip':'🪙 '+c}</button></div></div>`}).join('')}${tab==='s'?`<div class="glass badge"><div class="av sm"></div><b>Pastel Dream</b><div style="margin-top:8px"><button class="btn ${S.skin===''?'alt':'ok'}" onclick="buy('skin:',0,'s')">${S.skin===''?'Equipped':'Equip'}</button></div></div>`:''}${tab==='c'?`<div class="glass badge"><div class="av sm">∅</div><b>No accessory</b><div style="margin-top:8px"><button class="btn alt" onclick="buy('',0,'c')">Remove</button></div></div>`:''}${tab==='f'?`<div class="glass badge">${avHTML(S.avatar,0,'',1)}<b>Plain</b><div style="margin-top:8px"><button class="btn alt" onclick="buy('frame:0',0,'f')">Use</button></div></div>`:''}</div>`}
+function buy(id,c,t){const own=S.own.includes(id)||c===0;if(!own){if(S.coins<c){toast('Not enough coins yet. Keep playing!');return}S.coins-=c;S.own.push(id);sfx('ach');confetti(60)}
+ if(t==='a')S.avatar=id;else if(t==='f')S.frame=+id.split(':')[1];else if(t==='c')S.acc=id;else S.skin=id.split(':')[1];save();paint()}
+function tg(k,l,extra=''){return `<div class="tg"><span><b>${l}</b>${extra}</span><button class="sw ${S.set[k]?'on':''}" role="switch" aria-checked="${!!S.set[k]}" aria-label="${l}" onclick="S.set.${k}=!S.set.${k};save();${k==='music'?'music();':''}${k==='reduce'?'seed();':''}paint()"></button></div>`}
+function vSettings(el){const c=S.set;
+ el.innerHTML=`<h2>Settings</h2><div class="glass pad" style="margin-top:12px"><h3>Sound</h3>${tg('sound','Sound effects')}${tg('music','Background music')}<div class="tg"><b>Volume</b><input type="range" min="0" max="1" step=".05" value="${c.vol}" aria-label="Volume" oninput="S.set.vol=+this.value;save();tone(660,.1)"></div></div>
+ <div class="glass pad" style="margin-top:14px"><h3>Display</h3>${tg('dark','Dark mode')}<div class="tg"><b>Animations</b><div class="row">${['full','light','off'].map(a=>`<button class="pill ${c.anim===a?'on':''}" onclick="S.set.anim='${a}';save();seed();paint()">${a}</button>`).join('')}</div></div>${tg('reduce','Reduced motion',' <span class="note">(turns off movement and confetti)</span>')}<div class="tg"><b>Language</b><div class="row">${[['en','English'],['hi','हिन्दी']].map(([k,l])=>`<button class="pill ${c.lang===k?'on':''}" onclick="S.set.lang='${k}';save();paint()">${l}</button>`).join('')}</div></div><div class="note">Language changes menu labels. Questions are in English.</div></div>
+ <div class="glass pad" style="margin-top:14px"><h3>Account</h3><div class="tg"><b>Name</b><input class="inp" style="width:180px;font-size:1rem" maxlength="16" value="${esc(S.name)}" aria-label="Player name" onchange="S.name=this.value.trim()||'Math Explorer';save();paint()"></div><div class="tg"><b>Class</b><select class="inp" style="width:130px;font-size:1rem" aria-label="Class" onchange="S.cls=this.value;save();paint()">${['1-5','6','7','8','9','10','11','12'].map(x=>`<option ${S.cls===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="tg"><b>School board</b><select class="inp" style="width:130px;font-size:1rem" aria-label="Board" onchange="S.board=this.value;save();paint()">${['CBSE','ICSE','State board','Custom'].map(x=>`<option ${S.board===x?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div><b>Topic groups in Mixed, Brain and Exam</b><div class="row" style="margin-top:8px">${Object.keys(G).map(k=>`<button class="pill ${S.groups.includes(k)?'on':''}" onclick="togG('${k}')">${k}. ${G[k].split(' ')[0]}</button>`).join('')}</div><div class="note">Use this to match your own syllabus or board.</div></div></div>
+ <div class="glass pad" style="margin-top:14px"><h3>Privacy and data</h3>${tg('privacy','Show my name on my leaderboard')}<p class="note">Progress is stored in this browser only${saveOK?'':' (saving is blocked here, so it will reset when you close the page)'}. There are no online accounts. Use backup to move it to another device.</p><textarea class="inp" id="bk" aria-label="Backup data" readonly></textarea><div class="row" style="margin-top:8px"><button class="btn alt" onclick="$('#bk').value=JSON.stringify(S);$('#bk').select();try{navigator.clipboard.writeText($('#bk').value)}catch(e){}toast('Backup shown. Copy it somewhere safe.')">Show backup</button><button class="btn alt" onclick="restore()">Restore from box</button><button class="btn alt" onclick="resetAll()">Reset everything</button></div></div>`}
+function togG(k){const g=S.groups.includes(k)?S.groups.replace(k,''):S.groups+k;if(!g){toast('Keep at least one group.');return}S.groups=g;save();paint()}
+function restore(){const b=$('#bk');b.readOnly=false;if(!b.value){b.placeholder='Paste your backup here, then press Restore again';b.focus();return}try{const o=JSON.parse(b.value),d=defaults();S=Object.assign(d,o,{set:Object.assign(d.set,o.set||{})});save();toast('Progress restored.');paint()}catch(e){toast('That backup could not be read.')}}
+function resetAll(){modal(`<h3>Reset everything?</h3><p>This deletes all progress on this device.</p><div class="row" style="justify-content:center"><button class="btn alt" onclick="this.closest('.modal').close()">Cancel</button><button class="btn" id="rs">Delete</button></div>`,m=>m.querySelector('#rs').onclick=()=>{S=defaults();save();m.close();paint()})}
+// ---- welcome + init
+function welcome(){modal(`<span class="big">✨</span><h2>Welcome to MATHVERSE</h2><p>Pick your avatar, name and class to begin.</p><input class="inp" id="wn" maxlength="16" value="${esc(S.name)}" aria-label="Your name"><div class="row" style="justify-content:center;margin:12px 0" id="wa">${['🦊','🐼'].map(a=>`<button class="pill ${S.avatar===a?'on':''}" data-a="${a}" style="font-size:1.6rem">${a}</button>`).join('')}</div><select class="inp" id="wc" style="font-size:1rem" aria-label="Class">${['1-5','6','7','8','9','10','11','12'].map(x=>`<option ${S.cls===x?'selected':''}>${x}</option>`).join('')}</select><br><br><button class="btn" id="wg">Let's go</button>`,m=>{m.dataset.lock=1;m.querySelectorAll('#wa .pill').forEach(b=>b.onclick=()=>{S.avatar=b.dataset.a;m.querySelectorAll('#wa .pill').forEach(x=>x.classList.toggle('on',x===b))});m.querySelector('#wg').onclick=()=>{S.name=m.querySelector('#wn').value.trim()||'Math Explorer';S.cls=m.querySelector('#wc').value;S.flags.welcomed=1;save();m.close();paint()}})}
+size();loop();paint();
+setTimeout(()=>{const sp=$('#splash');if(sp){sp.style.opacity=0;setTimeout(()=>sp.remove(),600)}if(!S.flags.welcomed)welcome()},700);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.set.music)music()});
+</script></body></html>
