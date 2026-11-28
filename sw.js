@@ -1,4 +1,4 @@
-const CACHE = "mathverse-shell-v1";
+const CACHE = "mathverse-shell-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./mathverse-icon.svg"];
 
 self.addEventListener("install", event => {
