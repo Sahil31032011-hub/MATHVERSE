@@ -169,17 +169,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .qcard::after{animation:none}
 }
 
-/* Always-visible creator signature */
-#sahil-credit{position:fixed;z-index:9998;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:7px 13px;border:1px solid rgba(255,255,255,.48);border-radius:999px;background:rgba(24,20,45,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font:900 11px/1 Nunito,system-ui,sans-serif;letter-spacing:1.35px;white-space:nowrap;box-shadow:0 4px 22px rgba(125,92,240,.3);pointer-events:none;animation:sahilGlow 2.8s ease-in-out infinite}
-#sahil-credit .sahil-spark{font-size:14px;color:#ffe58a;animation:sahilTwinkle 1.5s ease-in-out infinite}
-#sahil-credit .sahil-name{background:linear-gradient(90deg,#fff 0%,#d9caff 35%,#ffe58a 65%,#fff 100%);background-size:220% auto;background-clip:text;-webkit-background-clip:text;color:transparent;animation:sahilShimmer 3s linear infinite}
-@keyframes sahilGlow{0%,100%{box-shadow:0 4px 16px rgba(125,92,240,.22);border-color:rgba(255,255,255,.35)}50%{box-shadow:0 4px 26px rgba(255,198,221,.48);border-color:rgba(255,229,138,.8)}}
-@keyframes sahilTwinkle{0%,100%{transform:scale(.85) rotate(-12deg);opacity:.7}50%{transform:scale(1.2) rotate(12deg);opacity:1}}
-@keyframes sahilShimmer{to{background-position:220% center}}
-@media(max-width:600px){#sahil-credit{bottom:7px;padding:6px 10px;font-size:9px;letter-spacing:1px}}
-@media(prefers-reduced-motion:reduce){#sahil-credit,#sahil-credit *{animation:none!important}}
 
-</style></head><body><canvas id="bg"></canvas><canvas id="fx"></canvas><div class="splash" id="splash"><div style="text-align:center"><div class="sym">π</div><h2>MATHVERSE</h2></div></div><div id="app"></div><div id="sahil-credit" aria-label="Built by Sahil"><span class="sahil-spark">✦</span><span>BUILT BY <span class="sahil-name">SAHIL</span></span><span class="sahil-spark">✦</span></div><script>
+/* Animated creator credit, grouped with the game logo */
+.brand-lockup{display:flex;flex-direction:column;align-items:flex-start;gap:0;flex-shrink:0}
+.creator-credit{display:inline-flex;align-items:center;gap:4px;margin-top:-1px;padding-left:2px;font:900 8px/1.2 Nunito,system-ui,sans-serif;letter-spacing:1.55px;color:var(--muted);white-space:nowrap}
+.creator-credit .creator-name{display:inline-block;background:linear-gradient(90deg,#8f6cff,#ff7ab0,#f5bd54,#34c9a0,#8f6cff);background-size:250% auto;background-clip:text;-webkit-background-clip:text;color:transparent;animation:creatorFlow 4s linear infinite}
+.creator-credit .creator-star{color:#f1b94e;display:inline-block;animation:creatorPulse 1.8s ease-in-out infinite}
+@keyframes creatorFlow{to{background-position:250% center}}
+@keyframes creatorPulse{0%,100%{opacity:.55;transform:scale(.8) rotate(-15deg)}50%{opacity:1;transform:scale(1.2) rotate(15deg)}}
+@media(max-width:600px){.creator-credit{font-size:7px;letter-spacing:1.2px}}
+@media(prefers-reduced-motion:reduce){.creator-credit *{animation:none!important}}
+
+</style></head><body><canvas id="bg"></canvas><canvas id="fx"></canvas><div class="splash" id="splash"><div style="text-align:center"><div class="sym">π</div><h2>MATHVERSE</h2></div></div><div id="app"></div><script>
 // ===== MATHVERSE question engine (part 1: helpers, basic, arithmetic) =====
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const P=a=>a[R(0,a.length-1)];
@@ -500,7 +501,7 @@ const NAVS=[['home','🏠','home'],['topics','📚','topics'],['play','🎮','pl
 function go(v,p={}){view=v;vp=p;paint();scrollTo({top:0});if(S.set.sound)sfx('click')}
 function paint(){const quiz=view==='quiz';calm=quiz;const c=S.set;document.documentElement.dataset.theme=c.dark?'dark':'light';document.documentElement.dataset.skin=S.skin||'';document.body.classList.toggle('noanim',c.anim==='off'||c.reduce);
  const need=xpNeed(S.lvl);
- $('#app').innerHTML=`<div class="glass top"><span class="logo" onclick="go('home')">MATHVERSE</span><span class="sp"></span><span class="chip">🔥 ${S.streak}</span><span class="chip">🪙 ${S.coins}</span><span class="chip">Lv ${S.lvl}</span></div><main class="view" id="v"></main>`+(quiz?'':`<nav class="glass nav">${NAVS.map(([k,e,l])=>`<button class="${view===k||(k==='me'&&['stats','ach','shop','settings'].includes(view))?'on':''}" onclick="go('${k}')"><span>${e}</span>${tr(l)}</button>`).join('')}</nav>`);
+ $('#app').innerHTML=`<div class="glass top"><div class="brand-lockup"><span class="logo" onclick="go('home')">MATHVERSE</span><span class="creator-credit"><span class="creator-star">✦</span> BUILT BY <span class="creator-name">SAHIL</span> <span class="creator-star">✦</span></span></div><span class="sp"></span><span class="chip">🔥 ${S.streak}</span><span class="chip">🪙 ${S.coins}</span><span class="chip">Lv ${S.lvl}</span></div><main class="view" id="v"></main>`+(quiz?'':`<nav class="glass nav">${NAVS.map(([k,e,l])=>`<button class="${view===k||(k==='me'&&['stats','ach','shop','settings'].includes(view))?'on':''}" onclick="go('${k}')"><span>${e}</span>${tr(l)}</button>`).join('')}</nav>`);
  const f={home:vHome,topics:vTopics,topic:vTopic,play:vPlay,setup:vSetup,quiz:vQuiz,result:vResult,ranks:vRanks,me:vMe,stats:vStats,ach:vAch,shop:vShop,settings:vSettings,battle:vBattleSetup,online:vOnline}[view];f($('#v'))}
 function vHome(el){const need=xpNeed(S.lvl),last=Object.keys(S.tp).sort((a,b)=>tp(b).att-tp(a).att)[0]||'add';const lt=T[T[last]&&topicsFor(S.cls).includes(last)?last:'add'];
  const d=today(),dd=S.daily===d;
