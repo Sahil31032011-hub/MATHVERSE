@@ -168,7 +168,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  html{scroll-behavior:auto}
  .qcard::after{animation:none}
 }
-</style></head><body><canvas id="bg"></canvas><canvas id="fx"></canvas><div class="splash" id="splash"><div style="text-align:center"><div class="sym">π</div><h2>MATHVERSE</h2></div></div><div id="app"></div><script>
+
+/* Always-visible creator signature */
+#sahil-credit{position:fixed;z-index:9998;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:7px 13px;border:1px solid rgba(255,255,255,.48);border-radius:999px;background:rgba(24,20,45,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font:900 11px/1 Nunito,system-ui,sans-serif;letter-spacing:1.35px;white-space:nowrap;box-shadow:0 4px 22px rgba(125,92,240,.3);pointer-events:none;animation:sahilGlow 2.8s ease-in-out infinite}
+#sahil-credit .sahil-spark{font-size:14px;color:#ffe58a;animation:sahilTwinkle 1.5s ease-in-out infinite}
+#sahil-credit .sahil-name{background:linear-gradient(90deg,#fff 0%,#d9caff 35%,#ffe58a 65%,#fff 100%);background-size:220% auto;background-clip:text;-webkit-background-clip:text;color:transparent;animation:sahilShimmer 3s linear infinite}
+@keyframes sahilGlow{0%,100%{box-shadow:0 4px 16px rgba(125,92,240,.22);border-color:rgba(255,255,255,.35)}50%{box-shadow:0 4px 26px rgba(255,198,221,.48);border-color:rgba(255,229,138,.8)}}
+@keyframes sahilTwinkle{0%,100%{transform:scale(.85) rotate(-12deg);opacity:.7}50%{transform:scale(1.2) rotate(12deg);opacity:1}}
+@keyframes sahilShimmer{to{background-position:220% center}}
+@media(max-width:600px){#sahil-credit{bottom:7px;padding:6px 10px;font-size:9px;letter-spacing:1px}}
+@media(prefers-reduced-motion:reduce){#sahil-credit,#sahil-credit *{animation:none!important}}
+
+</style></head><body><canvas id="bg"></canvas><canvas id="fx"></canvas><div class="splash" id="splash"><div style="text-align:center"><div class="sym">π</div><h2>MATHVERSE</h2></div></div><div id="app"></div><div id="sahil-credit" aria-label="Built by Sahil"><span class="sahil-spark">✦</span><span>BUILT BY <span class="sahil-name">SAHIL</span></span><span class="sahil-spark">✦</span></div><script>
 // ===== MATHVERSE question engine (part 1: helpers, basic, arithmetic) =====
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const P=a=>a[R(0,a.length-1)];
