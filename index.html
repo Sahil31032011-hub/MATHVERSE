@@ -426,7 +426,7 @@ function makeMatch(){const p=SH(MATCH).slice(0,4);return {type:'match',q:'Match 
 // ===== MATHVERSE app part 1: state, audio, fx, helpers =====
 const $=s=>document.querySelector(s);
 // CrazyGames SDK v3: disabled safely on ordinary hosting such as GitHub Pages.
-let CG=null,cgMuted=false,cgSyncReady=false;
+let CG=null,cgMuted=false,cgSyncReady=false,cgCurrentUser=null,cgAuthListener=null;
 /* Configure after CrazyGames invites MATHVERSE and provides its leaderboard encryption key. */
 const CG_LEADERBOARD_ENCRYPTION_KEY='';
 let cgLeaderboardStatus='not-configured';
@@ -455,9 +455,14 @@ async function submitCrazyLeaderboardScore(value){
  }catch(error){cgLeaderboardStatus='error';console.warn('CrazyGames leaderboard submission failed:',error);return false}
 }
 
+async function cgRefreshUser(showMessage=true){try{await cgReady;if(!CG?.user?.isUserAccountAvailable){cgCurrentUser=null;if(showMessage)toast('CrazyGames accounts are available only in the CrazyGames game.');cgPaintUser();return null}cgCurrentUser=await CG.user.getUser();cgPaintUser();if(showMessage)toast(cgCurrentUser?'Signed in as '+cgCurrentUser.username:'Playing as guest.');return cgCurrentUser}catch(e){if(showMessage)toast('Could not read the CrazyGames profile.');console.warn('CrazyGames getUser failed:',e);return null}}
+function cgPaintUser(){const el=document.getElementById('cgProfile');if(!el)return;el.innerHTML=cgCurrentUser?'<b>Signed in:</b> '+esc(cgCurrentUser.username||'CrazyGames player'):'<b>Guest profile</b> — you can sign in optionally.'}
+async function cgSignIn(){try{await cgReady;if(!CG?.user?.isUserAccountAvailable){toast('Sign-in is available in the CrazyGames version.');return}cgCurrentUser=await CG.user.showAuthPrompt();if(!cgCurrentUser)cgCurrentUser=await CG.user.getUser();cgPaintUser();toast(cgCurrentUser?'CrazyGames sign-in complete.':'Sign-in was cancelled.')}catch(e){toast('Sign-in was cancelled or unavailable.');console.warn('CrazyGames auth prompt:',e)}}
+async function cgGetUserToken(){try{await cgReady;if(!CG?.user?.isUserAccountAvailable)return null;return await CG.user.getUserToken({signingKeyType:'IN_GAME_AUTH'})}catch(e){console.warn('CrazyGames user token unavailable:',e);return null}}
+function cgReportProgress(){try{if(!CG?.game?.reportGameCompletedPercentage)return;const ids=Object.keys(T),done=ids.filter(id=>tp(id).done?.[6]).length;const pct=ids.length?Math.floor(done/ids.length*100):0;CG.game.reportGameCompletedPercentage(pct)}catch(e){console.warn('CrazyGames completion report failed:',e)}}
 const cgReady=(async()=>{try{
  if(!window.CrazyGames||!window.CrazyGames.SDK)return null;
- await window.CrazyGames.SDK.init();CG=window.CrazyGames.SDK;try{CG.game.loadingStart?.()}catch(e){}
+ await window.CrazyGames.SDK.init();CG=window.CrazyGames.SDK;try{CG.game.loadingStart?.()}catch(e){} try{cgCurrentUser=await CG.user.getUser();cgAuthListener=user=>{cgCurrentUser=user||null;cgPaintUser()};CG.user.addAuthListener?.(cgAuthListener)}catch(e){console.warn('CrazyGames user profile unavailable:',e)}
  try{CG.game.addSettingsChangeListener?.(settings=>{cgMuted=!!settings?.muteAudio;if(cgMuted)clearInterval(musicT);else if(S?.set?.music)music()})}catch(e){}
  try{
   const cloud=CG.data.getItem('mathverse1');
@@ -474,7 +479,11 @@ const defaults=()=>({name:'Math Explorer',avatar:'🦊',frame:0,acc:'',skin:'',c
  st:{att:0,cor:0,time:0},tp:{},best:{},ach:{},own:['🦊','🐼','skin:'],hist:[],days:{},daily:'',flags:{},
  set:{sound:true,music:false,vol:.6,dark:false,anim:'full',reduce:false,lang:'en',privacy:true}});
 let S=(()=>{try{const j=localStorage.getItem('mathverse1');if(j){const o=JSON.parse(j),d=defaults();return Object.assign(d,o,{set:Object.assign(d.set,o.set||{})})}}catch(e){}return defaults()})();
-let saveOK=true;function save(){try{const data=JSON.stringify(S);if(CG&&cgSyncReady){CG.data.setItem('mathverse1',data)}else if(!CG){localStorage.setItem('mathverse1',data)}else{localStorage.setItem('mathverse1',data)}}catch(e){saveOK=false;console.warn('MATHVERSE save failed:',e)}}
+let saveOK=true;function cgDataGet(key){try{return CG&&cgSyncReady?CG.data.getItem(key):localStorage.getItem(key)}catch(e){return localStorage.getItem(key)}}
+function cgDataSet(key,value){try{if(CG&&cgSyncReady)CG.data.setItem(key,String(value));else localStorage.setItem(key,String(value));return true}catch(e){console.warn('Cloud data save failed:',e);return false}}
+function cgDataRemove(key){try{if(CG&&cgSyncReady)CG.data.removeItem(key);else localStorage.removeItem(key)}catch(e){console.warn('Data remove failed:',e)}}
+function cgDataClear(){try{if(CG&&cgSyncReady)CG.data.clear();localStorage.removeItem('mathverse1')}catch(e){console.warn('Data clear failed:',e)}}
+function save(){try{const data=JSON.stringify(S);cgDataSet('mathverse1',data)}catch(e){saveOK=false;console.warn('MATHVERSE save failed:',e)}}
 const LANG={en:{home:'Home',topics:'Topics',play:'Play',ranks:'Ranks',me:'Me',hi:'Hello',cont:'Continue Learning'},hi:{home:'होम',topics:'विषय',play:'खेलें',ranks:'रैंक',me:'मैं',hi:'नमस्ते',cont:'सीखना जारी रखें'}};
 const tr=k=>(LANG[S.set.lang]||LANG.en)[k]||LANG.en[k]||k;
 const xpNeed=l=>80+l*40;
@@ -639,7 +648,7 @@ function finish(why){clearInterval(tmr);const s=sess;if(!s||s.done)return;s.done
  if(s.n>=3&&acc>=.5)S.flags.win=1;if(s.n>=5&&acc===1)S.flags.perfect=1;
  if(s.n>0)S.hist.push({d:today(),ts:Date.now(),mode:s.mode,n:s.n,c:s.cor,score:s.score,cls:S.cls,topic:s.topic||'',name:S.name,av:S.avatar});
  if(S.hist.length>300)S.hist=S.hist.slice(-300);save();if(s.mode!=='battle')submitCrazyLeaderboardScore(s.score);view='result';paint();
- if(acc>=.7)confetti(110);sfx('done');
+ cgReportProgress();if(s.newBest||s.n>=5&&acc===1){try{CG?.game?.happytime?.()}catch(e){}}if(acc>=.7)confetti(110);sfx('done');
  setTimeout(()=>{if(s.up)levelUpModal();setTimeout(checkAch,s.up?600:50)},700)}
 function vResult(el){const s=sess;if(s.mode==='battle')return vBattleRes(el);const acc=s.n?Math.round(s.cor/s.n*100):0,stars=acc>=90?3:acc>=70?2:acc>=40?1:0,wr=s.log.filter(l=>!l.ok&&!l.skip),avg=s.n?((Date.now()-s.t0)/1000/s.n).toFixed(1):0;
  const ex=s.mode==='exam';
@@ -714,12 +723,12 @@ function tg(k,l,extra=''){return `<div class="tg"><span><b>${l}</b>${extra}</spa
 function vSettings(el){const c=S.set;
  el.innerHTML=`<h2>Settings</h2><div class="glass pad" style="margin-top:12px"><h3>Sound</h3>${tg('sound','Sound effects')}${tg('music','Background music')}<div class="tg"><b>Volume</b><input type="range" min="0" max="1" step=".05" value="${c.vol}" aria-label="Volume" oninput="S.set.vol=+this.value;save();tone(660,.1)"></div></div>
  <div class="glass pad" style="margin-top:14px"><h3>Display</h3>${tg('dark','Dark mode')}<div class="tg"><b>Animations</b><div class="row">${['full','light','off'].map(a=>`<button class="pill ${c.anim===a?'on':''}" onclick="S.set.anim='${a}';save();seed();paint()">${a}</button>`).join('')}</div></div>${tg('reduce','Reduced motion',' <span class="note">(turns off movement and confetti)</span>')}<div class="tg"><b>Language</b><div class="row">${[['en','English'],['hi','हिन्दी']].map(([k,l])=>`<button class="pill ${c.lang===k?'on':''}" onclick="S.set.lang='${k}';save();paint()">${l}</button>`).join('')}</div></div><div class="note">Language changes menu labels. Questions are in English.</div></div>
- <div class="glass pad" style="margin-top:14px"><h3>Player profile</h3><p class="note">On CrazyGames, your platform profile is used when available. Sign-in and cross-device progress are handled by the CrazyGames account and Data module; guests can still play.</p><div class="tg"><b>Name</b><input class="inp" style="width:180px;font-size:1rem" maxlength="16" value="${esc(S.name)}" aria-label="Player name" onchange="S.name=this.value.trim()||'Math Explorer';save();paint()"></div><div class="tg"><b>Class</b><select class="inp" style="width:130px;font-size:1rem" aria-label="Class" onchange="S.cls=this.value;save();paint()">${['1-5','6','7','8','9','10','11','12'].map(x=>`<option ${S.cls===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="tg"><b>School board</b><select class="inp" style="width:130px;font-size:1rem" aria-label="Board" onchange="S.board=this.value;save();paint()">${['CBSE','ICSE','State board','Custom'].map(x=>`<option ${S.board===x?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="glass pad" style="margin-top:14px"><h3>Player profile</h3><p class="note">On CrazyGames, your platform profile is used when available. Sign-in and cross-device progress are handled by the CrazyGames account and Data module; guests can still play.</p><div id="cgProfile" class="note" style="margin:8px 0">${cgCurrentUser?'<b>Signed in:</b> '+esc(cgCurrentUser.username||'CrazyGames player'):'Guest profile — you can sign in optionally.'}</div><div class="row" style="margin:8px 0"><button class="pill" onclick="cgSignIn()">Sign in with CrazyGames</button><button class="pill" onclick="cgRefreshUser()">Refresh platform profile</button></div><div class="tg"><b>Name</b><input class="inp" style="width:180px;font-size:1rem" maxlength="16" value="${esc(S.name)}" aria-label="Player name" onchange="S.name=this.value.trim()||'Math Explorer';save();paint()"></div><div class="tg"><b>Class</b><select class="inp" style="width:130px;font-size:1rem" aria-label="Class" onchange="S.cls=this.value;save();paint()">${['1-5','6','7','8','9','10','11','12'].map(x=>`<option ${S.cls===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="tg"><b>School board</b><select class="inp" style="width:130px;font-size:1rem" aria-label="Board" onchange="S.board=this.value;save();paint()">${['CBSE','ICSE','State board','Custom'].map(x=>`<option ${S.board===x?'selected':''}>${x}</option>`).join('')}</select></div>
  <div><b>Topic groups in Mixed, Brain and Exam</b><div class="row" style="margin-top:8px">${Object.keys(G).map(k=>`<button class="pill ${S.groups.includes(k)?'on':''}" onclick="togG('${k}')">${k}. ${G[k].split(' ')[0]}</button>`).join('')}</div><div class="note">Use this to match your own syllabus or board.</div></div></div>
  <div class="glass pad" style="margin-top:14px"><h3>Privacy and data</h3>${tg('privacy','Show my name on my leaderboard')}<p class="note">On GitHub Pages, progress is stored in this browser. In the CrazyGames build, the SDK Data module syncs progress for signed-in players and keeps guest progress locally. Online multiplayer and global rankings still require a deployed game server.</p><textarea class="inp" id="bk" aria-label="Backup data" readonly></textarea><div class="row" style="margin-top:8px"><button class="btn alt" onclick="$('#bk').value=JSON.stringify(S);$('#bk').select();try{navigator.clipboard.writeText($('#bk').value)}catch(e){}toast('Backup shown. Copy it somewhere safe.')">Show backup</button><button class="btn alt" onclick="restore()">Restore from box</button><button class="btn alt" onclick="resetAll()">Reset everything</button></div></div>`}
 function togG(k){const g=S.groups.includes(k)?S.groups.replace(k,''):S.groups+k;if(!g){toast('Keep at least one group.');return}S.groups=g;save();paint()}
 function restore(){const b=$('#bk');b.readOnly=false;if(!b.value){b.placeholder='Paste your backup here, then press Restore again';b.focus();return}try{const o=JSON.parse(b.value),d=defaults();S=Object.assign(d,o,{set:Object.assign(d.set,o.set||{})});save();toast('Progress restored.');paint()}catch(e){toast('That backup could not be read.')}}
-function resetAll(){modal(`<h3>Reset everything?</h3><p>This deletes all progress on this device.</p><div class="row" style="justify-content:center"><button class="btn alt" onclick="this.closest('.modal').close()">Cancel</button><button class="btn" id="rs">Delete</button></div>`,m=>m.querySelector('#rs').onclick=()=>{S=defaults();save();m.close();paint()})}
+function resetAll(){modal(`<h3>Reset everything?</h3><p>This deletes all MATHVERSE progress saved for this game on this device and CrazyGames cloud save.</p><div class="row" style="justify-content:center"><button class="btn alt" onclick="this.closest('.modal').close()">Cancel</button><button class="btn" id="rs">Delete</button></div>`,m=>m.querySelector('#rs').onclick=()=>{cgDataClear();S=defaults();save();m.close();paint()})}
 
 /* Online friend multiplayer */
 const ONLINE_URL='https://mathverse-online.onrender.com';
